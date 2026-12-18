@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Turbo Arena</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="speed"></div>
+  <div id="hud" hidden>
+    <div class="board"><span class="team blue" id="s0">0</span><span id="clock">5:00</span><span class="team orange" id="s1">0</span></div>
+    <div id="status"></div>
+    <div id="banner"></div>
+    <div id="feed"></div>
+    <div class="gauge" id="gauge"><b id="boost">33</b><small>BOOST</small></div>
+    <div id="hint"></div>
+    <div id="chat"></div>
+    <form id="say" hidden autocomplete="off"><input id="sayin" maxlength="80" placeholder="Message… (Enter sends, Esc closes)"></form>
+    <div id="points"></div>
+    <div id="tab"></div>
+    <div id="arrow" hidden></div>
+    <div id="replay" hidden><i></i><i></i><div class="tag"><span>REPLAY</span> <b id="replayby"></b></div><div class="skip" id="replayskip">Jump to skip</div></div>
+  </div>
+  <div id="ui"></div>
+  <div id="toasts"></div>
+  <div id="fps" hidden></div>
+  <script type="module" src="/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "name": "turbo-arena",
+  "version": "1.0.0",
+  "description": "Online 3D vehicular soccer",
+  "main": "server/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node tests/sim.test.mjs && node tests/grip.test.mjs && node tests/demo.test.mjs && node tests/shop.test.mjs && node tests/update.test.mjs && node tests/chat.test.mjs && node tests/dodge.test.mjs && node tests/modes.test.mjs && node tests/admin.test.mjs && node tests/online.test.mjs",
+    "test:browser": "node tests/browser-online.mjs . && node tests/features.test.mjs",
+    "fetch-assets": "node scripts/fetch-assets.mjs",
+    "build:windows": "bash scripts/build-windows.sh"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "three": "^0.187.0",
+    "ws": "^8.23.3"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}
