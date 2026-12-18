@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: turbo-arena
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: TURBO_ADMINS
+        value: FluxIsTheGoat
+      - key: BACKUP_REPO      # your PRIVATE repo, e.g. you/turbo-backup
+        sync: false
+      - key: BACKUP_TOKEN     # fine-grained token, Contents: read & write on that repo only
+        sync: false
+      - key: BACKUP_KEY       # any long random text; encrypts the backup
+        sync: false

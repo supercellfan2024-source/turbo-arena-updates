@@ -91,7 +91,7 @@ export class Bot {
     // slow down for tight turns so the turning circle never orbits the target
     if (Math.abs(angle) > 0.7 && speed > 11) i.t = Math.abs(angle) > 1.3 ? -0.4 : 0.2;
     // never orbit: if the target sits inside the turning circle, slow down until it does not
-    const turnRadius = speed / (3.3 - 1.85 * Math.sqrt(Math.min(speed, CAR.maxSpeed) / CAR.maxSpeed));
+    const turnRadius = speed / (3.3 - 0.8 * Math.min(speed, CAR.maxSpeed) / CAR.maxSpeed);
     if (urgent && Math.abs(angle) > 0.2 && dist < 2.8 * turnRadius) i.t = speed > 13 ? -0.7 : Math.min(i.t, 0.4);
     if (Math.abs(angle) > 1.8 && speed > 9) i.d = true;
     if (urgent && Math.abs(angle) > 2.3 && dist < 10) { i.t = -1; i.s = -i.s; }

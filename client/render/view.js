@@ -352,9 +352,6 @@ export class View {
           this.fx.emit(at, vel, style[0] ?? hue(t * .9 + k * .08), .35 + Math.random() * .4);
         }
       }
-      // supersonic streaks from the rear wheels
-      if (Math.hypot(c.v.x, c.v.y, c.v.z) > CAR.supersonic) for (const s of [-.9, .9])
-        this.fx.emit(new V3(s, -.35, -1.3).applyQuaternion(m.quaternion).add(m.position), new V3(), 0xffffff, .28);
     }
     const b = state.ball;
     this.ball.visible = this.marker.visible = !b.hidden;

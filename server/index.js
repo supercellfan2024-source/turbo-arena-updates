@@ -13,6 +13,7 @@ import { createStats } from './stats.js';
 import { createMatchServer } from './matchserver.js';
 import { createLobby } from './lobby.js';
 import { createTunnel } from './tunnel.mjs';
+import { restore, startBackup } from './cloudbackup.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json' };
@@ -221,9 +222,13 @@ export async function startServer({ port = 3000, dbFile = join(ROOT, 'data', 'tu
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  startServer({
+  const dbFile = process.env.DB_FILE || join(ROOT, 'data', 'turbo.db');
+  restore(dbFile).then(() => startServer({
     port: Number(process.env.PORT) || 3000,
-    dbFile: process.env.DB_FILE || undefined,
+    dbFile,
     seasonDays: Number(process.env.SEASON_DAYS) || 90,
-  }).then(s => { for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => s.close().then(() => process.exit(0))); });
+  })).then(s => {
+    const backup = startBackup(s.db, dbFile);
+    for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, async () => { await backup.now(); await s.close(); process.exit(0); });
+  }).catch(e => { console.error(e.message); process.exit(1); });
 }
