@@ -1,5 +1,6 @@
 // Five original vehicle designs built from geometry (paint = clearcoat PBR, glass, lights, wheels).
 import * as THREE from 'three';
+import { SUPER } from './supercars.js';
 
 const mat = {
   glass: new THREE.MeshPhysicalMaterial({ color: 0x10304d, metalness: 0.75, roughness: 0.06, clearcoat: 1, envMapIntensity: 1.6 }),
@@ -22,11 +23,11 @@ const DESIGNS = {
   stiletto: { body: [[-1.72,-.25],[1.68,-.3],[1.95,-.22],[.95,.02],[-.15,.17],[-1.2,.3],[-1.74,.25]], cab: [[-1.05,.22],[-.45,.49],[-.05,.47],[.8,.08]], w: 1.58, cw: .98, wing: 0, fin: false, r: .37, taper: .34, round: 5 },
   volt:     { body: [[-1.74,-.22],[1.62,-.28],[1.9,-.06],[1.35,.16],[.45,.22],[-.8,.3],[-1.76,.16]], cab: [[-1.3,.24],[-.55,.66],[.1,.62],[1.05,.16]], w: 1.46, cw: 1.08, wing: 0, fin: false, r: .39, taper: .3, round: 2.8 },
   monarch:  { body: [[-1.74,-.24],[1.64,-.28],[1.9,-.1],[1.62,.14],[.7,.26],[-.5,.28],[-1.76,.3]], cab: [[-.95,.26],[-.4,.6],[.15,.56],[.85,.2]], w: 1.6, cw: 1.0, wing: .46, fin: false, r: .39, taper: .24, round: 2.6 },
-  phantom:  { body: [[-1.78,-.24],[1.7,-.3],[2.0,-.24],[1.1,-.0],[-.2,.12],[-1.2,.2],[-1.8,.18]], cab: [[-1.0,.17],[-.4,.4],[.25,.38],[.95,.02]], w: 1.52, cw: .86, wing: 0, fin: false, r: .37, taper: .5 },
-  apex:     { body: [[-1.78,-.26],[1.72,-.3],[1.94,-.2],[1.2,.06],[.3,.16],[-1.1,.27],[-1.8,.2]], cab: [[-.95,.2],[-.45,.5],[.12,.5],[.85,.1]], w: 1.62, cw: 1.0, wing: .66, fin: false, r: .38, taper: .3, round: 3 },
-  reaper:   { body: [[-1.75,-.24],[1.74,-.28],[1.98,-.12],[1.7,.2],[.8,.3],[-.6,.3],[-1.76,.3]], cab: [[-1.1,.3],[-.7,.62],[-.1,.62],[.5,.3]], w: 1.5, cw: .98, wing: 0, fin: false, r: .4, taper: .16, round: 2.4 },
-  tronic:   { body: [[-1.74,-.24],[1.7,-.26],[1.86,.02],[1.6,.26],[-.2,.3],[-1.74,.32]], cab: [[-1.2,.3],[-.6,.66],[.5,.66],[1.1,.28]], w: 1.46, cw: 1.2, wing: 0, fin: false, r: .42, taper: .05 },
-  aurora:   { body: [[-1.78,-.2],[1.7,-.26],[1.94,-.12],[1.4,.1],[.2,.2],[-1.3,.26],[-1.8,.12]], cab: [[-1.2,.2],[-.6,.58],[.35,.56],[1.1,.1]], w: 1.44, cw: 1.0, wing: 0, fin: false, r: .37, taper: .36, round: 3.4 },
+  phantom:  { body: [[-1.86,-.26],[1.72,-.3],[1.94,-.22],[1.8,.06],[.95,.18],[-.2,.26],[-1.5,.3],[-1.9,.2]], cab: [[.62,.18],[.05,.56],[-.85,.52],[-1.45,.26]], w: 1.74, cw: .96, wing: .74, fin: false, r: .38, taper: .22, round: 3.2, custom: 1 },
+  apex:     { body: [[-1.86,-.26],[1.74,-.3],[1.98,-.22],[1.6,-.02],[.75,.12],[-.25,.2],[-1.3,.3],[-1.88,.34]], cab: [[.78,.12],[-.02,.54],[-.78,.5],[-1.32,.3]], w: 1.72, cw: .92, wing: .72, fin: false, r: .38, taper: .34, round: 3, custom: 1 },
+  reaper:   { body: [[-1.88,-.28],[1.8,-.3],[2.02,-.26],[1.5,-.02],[.5,.12],[-.3,.2],[-1.2,.3],[-1.9,.36]], cab: [[.5,.12],[-.05,.5],[-.72,.48],[-1.05,.3]], w: 1.7, cw: .7, wing: .98, fin: true, r: .4, taper: .3, round: 2.4, custom: 1 },
+  tronic:   { body: [[-1.84,-.26],[1.8,-.3],[2.02,-.28],[.95,.05],[-.1,.2],[-1.4,.28],[-1.86,.3]], cab: [[.72,.07],[.0,.5],[-.9,.46],[-1.3,.28]], w: 1.72, cw: .86, wing: .62, fin: false, r: .38, taper: .4, round: 1.9, custom: 1 },
+  aurora:   { body: [[-1.84,-.24],[1.7,-.28],[1.96,-.16],[1.5,.06],[.4,.18],[-1.2,.26],[-1.86,.14]], cab: [[.95,.1],[.2,.62],[-.7,.5],[-1.5,.18]], w: 1.66, cw: 1.04, wing: 0, fin: false, r: .38, taper: .3, round: 3.6, custom: 1 },
   nomad:    { body: [[-1.7,-.22],[1.55,-.22],[1.8,.02],[1.55,.24],[.6,.28],[-1.7,.22]], cab: [[-.75,.24],[-.45,.66],[.25,.66],[.65,.26]], w: 1.3, cw: 1.1, wing: .7, fin: false, r: .45, taper: 0.18 },
 };
 
@@ -76,10 +77,10 @@ function loft(points, half, material, round = 3.4) {
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // curved wheel arch
-function arch(r, material, side) {
+function arch(r, material, side, slim = false) {
   // a fat rounded tube bent over the wheel: reads as a smooth fender from every angle
-  const g = new THREE.TorusGeometry(r + .1, .13, 12, 40, Math.PI - .24);
-  g.rotateZ(.12); g.scale(1, 1, 1.5); g.rotateY(-Math.PI / 2); g.translate(side * .9, 0, 0);
+  const g = new THREE.TorusGeometry(r + (slim ? .05 : .1), slim ? .075 : .13, 12, 40, Math.PI - .24);
+  g.rotateZ(.12); g.scale(1, slim ? .8 : 1, slim ? 1.9 : 1.5); g.rotateY(-Math.PI / 2); g.translate(side * .9, 0, 0);
   return new THREE.Mesh(g, material);
 }
 
@@ -196,7 +197,7 @@ export function buildCar(loadout, teamColor) {
   const paint = new THREE.MeshPhysicalMaterial({ color: loadout.paint, metalness: 0.35, roughness: 0.5, clearcoat: 0.5, clearcoatRoughness: 0.3, specularIntensity: 0.4, envMapIntensity: 0.6 });
   addDecal(paint, loadout.decal);
   const accentColor = teamColor ?? new THREE.Color(loadout.paint).getHex();
-  const accent = new THREE.MeshStandardMaterial({ color: accentColor, emissive: accentColor, emissiveIntensity: 1.6 });
+  const lum = new THREE.Color(accentColor).getHSL({}).l, accent = new THREE.MeshStandardMaterial({ color: accentColor, emissive: accentColor, emissiveIntensity: 1.6 * (1 - .75 * Math.max(0, lum - .45) / .55) });
   const car = new THREE.Group();
   const zs = d.body.map(p => p[0]), rear = Math.min(...zs), nose = Math.max(...zs), H = d.w / 2;
   // body: narrower at nose and tail, waisted where the wheels sit, tucked in toward the top
@@ -215,10 +216,9 @@ export function buildCar(loadout, teamColor) {
   for (const s of [-1, 1]) {
     car.add(box(.1, .11, 1.5, mat.trim, s * .73, -.24, 0));                     // side skirt
     car.add(box(.03, .045, 1.45, accent, s * .785, -.22, 0));                   // team light strip
-    for (const z of [1.15, -1.15]) { const f = arch(d.r, paint, s); f.geometry.translate(0, -.55 + d.r, z); car.add(f); }
+    for (const z of [1.15, -1.15]) { const f = arch(d.r, paint, s, !!d.custom); f.geometry.translate(0, -.55 + d.r, z); car.add(f); }
     const hz = nose - .16, [lo, hi] = span(d.body, hz);
-    car.add(box(.26, .065, .1, mat.head, s * bodyHalf(hz, 0) * .6, lo + (hi - lo) * .72, hz + .03));
-    car.add(box(.36, .075, .06, mat.tail, s * .4, span(d.body, rear + .08)[1] - .12, rear - .005));
+    if (!d.custom) { car.add(box(.26, .065, .1, mat.head, s * bodyHalf(hz, 0) * .6, lo + (hi - lo) * .72, hz + .03)); car.add(box(.36, .075, .06, mat.tail, s * .4, span(d.body, rear + .08)[1] - .12, rear - .005)); }
     const noz = new THREE.Mesh(new THREE.CylinderGeometry(.13, .16, .26, 20, 1, true), mat.chrome);
     noz.rotation.x = Math.PI / 2; noz.position.set(s * .3, -.1, Math.max(-1.8, rear - .02)); car.add(noz);
     const core = new THREE.Mesh(new THREE.CircleGeometry(.11, 20), accent);
@@ -247,38 +247,13 @@ export function buildCar(loadout, teamColor) {
       car.add(box(.2, .1, .34, mat.trim, s * .3, top(-.95) + .05, -.95));                         // engine scoops
     }
   }
-  if (loadout.car === 'phantom') {
-    for (const s of [-1, 1]) { car.add(box(.05, .05, 1.5, mat.trim, s * .76, -.12, .15)); car.add(box(.3, .02, .5, accent, s * .5, top(1.5) + .01, 1.45)); }
-    car.add(box(1.5, .035, .5, mat.trim, 0, top(-1.5) + .02, -1.55));                               // stealth deck lid
-    car.add(box(.9, .03, .03, accent, 0, top(1.9) - .02, 1.92));                                     // single slit lamp
-  }
-  if (loadout.car === 'apex') {
-    car.add(box(1.8, .04, .3, mat.trim, 0, d.wing - .05, -1.62), box(1.7, .035, .5, paint, 0, -.2, nose + .02));
-    for (const s of [-1, 1]) { car.add(box(.04, .26, .6, mat.trim, s * .88, .02, 1.0)); car.add(box(.05, .1, .5, mat.chrome, s * .6, top(-1.0) + .04, -1.0)); }
-    car.add(box(.06, .28, .9, accent, 0, top(-1.1) + .14, -1.3));                                    // shark fin
-  }
-  if (loadout.car === 'reaper') {
-    car.add(box(.5, .14, .9, mat.trim, 0, top(1.1) + .07, 1.1));                                      // hood scoop
-    car.add(box(.38, .04, .6, mat.head, 0, top(1.1) + .16, 1.2));
-    for (const s of [-1, 1]) { car.add(new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 1.1, 10).rotateX(Math.PI / 2).translate(s * .78, -.2, -.15), mat.chrome)); car.add(new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .12, 10).rotateX(Math.PI / 2).translate(s * .78, -.2, -.74), mat.trim)); }
-    car.add(box(1.3, .05, .22, mat.trim, 0, top(-1.72) + .06, -1.76));                              // spoiler lip
-  }
-  if (loadout.car === 'tronic') {
-    for (let i = 0; i < 5; i++) car.add(box(1.42 - i * .02, .012, .012, accent, 0, -.2 + i * .12, nose - .02));
-    car.add(box(.05, .6, .05, accent, 0, d.cab[1][1] + .05, d.cab[1][0] + .12));
-    for (const s of [-1, 1]) { car.add(box(.012, .05, 2.3, accent, s * (d.w / 2 + .005), .06, -.1)); car.add(box(.012, .05, 2.3, accent, s * (d.w / 2 + .005), -.12, -.1)); }
-    car.add(box(1.2, .05, .06, mat.tail, 0, top(-1.7) - .02, -1.78));
-  }
-  if (loadout.car === 'aurora') {
-    for (const s of [-1, 1]) { car.add(box(.03, .07, 2.2, accent, s * .74, .1, -.1)); car.add(box(.03, .05, 2.2, accent, s * .74, -.1, -.1)); }
-    car.add(box(.8, .03, .03, accent, 0, top(1.88) - .02, 1.9), box(1.1, .03, .03, mat.tail, 0, top(-1.78), -1.79));
-  }
-  if (d.wing) {
+  if (d.custom) SUPER[loadout.car]?.({ car, paint, accent, mat, box, loft, span, smooth, top, d, nose, rear, bodyHalf, THREE });
+  if (d.wing && !d.custom) {
     car.add(box(1.7, .06, .42, paint, 0, d.wing, -1.6), box(1.72, .03, .06, accent, 0, d.wing, -1.83));
     for (const s of [-.55, .55]) car.add(box(.07, d.wing - .05, .14, mat.trim, s, (d.wing + .05) / 2, -1.6));
     for (const s of [-.86, .86]) car.add(box(.05, .2, .5, paint, s, d.wing + .02, -1.6)); // end plates
   }
-  if (d.fin) car.add(loft([[-1.7, .2], [-1.72, .8], [-1.4, .74], [-.45, .14]], () => .055, paint, 2.5));
+  if (d.fin && !d.custom) car.add(loft([[-1.7, .2], [-1.72, .8], [-1.4, .74], [-.45, .14]], () => .055, paint, 2.5));
   if (loadout.car === 'bulwark') { car.add(box(1.6, .16, .16, mat.trim, 0, -.18, nose + .02), box(.9, .09, .12, mat.head, 0, roof + .14, rz + .3)); }
   if (loadout.car === 'nomad') for (const s of [-.6, .6]) car.add(box(.06, .06, 1.0, mat.trim, s * .75, roof + .08, rz), box(.06, .12, .06, mat.trim, s * .75, roof, rz - .35), box(.06, .12, .06, mat.trim, s * .75, roof, rz + .35));
 
@@ -293,9 +268,9 @@ export function buildCar(loadout, teamColor) {
     car.add(box(.014, .02, .16, mat.chrome, s * (bodyHalf(dz, 0) + .006), dlo + (dhi - dlo) * .66, dz));
     // bigger LED headlights with a daytime-running strip, and a full-width style tail light
     const hz2 = nose - .2, [hlo, hhi] = span(d.body, hz2), hx = s * bodyHalf(hz2, 0) * .62;
-    car.add(box(.16, .05, .08, accent, hx + s * .14, hlo + (hhi - hlo) * .6, hz2 + .06));
+    if (!d.custom) car.add(box(.16, .05, .08, accent, hx + s * .14, hlo + (hhi - hlo) * .6, hz2 + .06));
   }
-  { // front grille and rear light bar
+  if (!d.custom) { // front grille and rear light bar
     const gz = nose - .12, [glo, ghi] = span(d.body, gz), gw = bodyHalf(gz, 0) * .8;
     car.add(box(gw, (ghi - glo) * .3, .05, mat.trim, 0, glo + (ghi - glo) * .3, gz + .035));
     for (let i = 0; i < 3; i++) car.add(box(gw * .94, .012, .06, mat.slat, 0, glo + (ghi - glo) * (.2 + i * .09), gz + .04));

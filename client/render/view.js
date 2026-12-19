@@ -10,6 +10,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { BALL, CAR, TEAM_COLORS } from '/shared/constants.js';
 import { PADS, sdf, normal } from '/shared/arena.js';
 import { TITLE_BY_ID } from '/shared/titles.js';
+import { GOALFX } from './goalfx.js';
 import { buildStadium } from './stadiums.js';
 import { buildCar } from './cars.js';
 
@@ -284,50 +285,18 @@ export class View {
       }, i * .0027);
       this.ring(p, 0x22e8ff, 40 * k, 1.8, 0, .3); this.ring(p, 0x9d4dff, 28 * k, 1.8, .5, .1);
       shellColor = 0x9d4dff;
-    } else if (style === 'supernova') {
-      core(0xffd36b, 1.6);
-      fx.burst(p, 0xffffff, 700, 70 * k, 1.8); fx.burst(p, 0xffc400, 800, 46 * k, 2.4); fx.burst(p, 0xff5a1f, 500, 30 * k, 2.8, 2, true);
-      for (let i = 0; i < 5; i++) this.ring(p, i % 2 ? 0xffffff : 0xffc400, (46 + i * 12) * k, 1.2 + i * .25, i * .35, i * .12);
-      sparks(120, 0xfff1b0, .1, 1, 40);
-      shellColor = 0xfff1b0; shellSize = 90 * k;
-    } else if (style === 'meteor') {
-      core(0xff7a2a, 1.1);
-      for (let i = 0; i < 7; i++) { const from = p.clone().add(new V3(-30 * k + rnd(10 * k), 70 * k, rnd(24 * k))), to = p.clone().add(new V3(rnd(26 * k), 0, rnd(16 * k))), t0 = .1 + i * .16;
-        for (let j = 0; j < 22; j++) at_(() => fx.emit(from.clone().lerp(to, j / 22).add(new V3(rnd(.8), rnd(.8), rnd(.8))), new V3(rnd(4), 3, rnd(4)), j % 2 ? 0xffb340 : 0xff5a1f, .7, 2), t0 + j * .012);
-        at_(() => { fx.burst(to, 0xff6a1f, 160, 22 * k, 1.5, 6 * k, true); fx.burst(to, 0xffe08a, 60, 34 * k, .6); this.ring(to, 0xff7a2a, 22 * k, .9); this.flash(to, 0xff7a2a, 300 * k, .5); }, t0 + .27); }
-      shellColor = 0xff7a2a;
-    } else if (style === 'lightning') {
-      core(0x7fb4ff, 1);
-      for (let i = 0; i < 6; i++) { const top = p.clone().add(new V3(rnd(26 * k), 60 * k, rnd(16 * k))), t0 = i * .12; let q = top.clone();
-        for (let j = 1; j <= 14; j++) { const nq = top.clone().lerp(p, j / 14).add(new V3(j < 14 ? rnd(6 * k) : 0, 0, j < 14 ? rnd(6 * k) : 0)); const a = q.clone(), b = nq.clone();
-          for (let m = 0; m < 6; m++) at_(() => fx.emit(a.clone().lerp(b, m / 6), new V3(rnd(1), rnd(1), rnd(1)), m % 2 ? 0xffffff : 0x7fb4ff, .35, 0), t0 + j * .012); q = nq; }
-        at_(() => { this.flash(p.clone().add(new V3(0, 8 * k, 0)), 0xbfd8ff, 800 * k, .25); fx.burst(p, 0xffffff, 90, 26 * k, .5); }, t0 + .17); }
-      this.ring(p, 0x7fb4ff, 44 * k, 1.2, 0, .2); shellColor = 0xbfd8ff;
-    } else if (style === 'blackhole') {
-      core(0x120022, .6);
-      for (let i = 0; i < 420; i++) at_(() => { const a = Math.random() * 6.283, r = (14 + Math.random() * 16) * k, pos = new V3(p.x + Math.cos(a) * r, p.y + 3 * k + rnd(6 * k), p.z + Math.sin(a) * r);
-        fx.emit(pos, new V3(-Math.cos(a) * r * 1.1 - Math.sin(a) * 9 * k, 0, -Math.sin(a) * r * 1.1 + Math.cos(a) * 9 * k), i % 3 ? 0xb15cff : 0xffffff, 1.2 + Math.random() * .5); }, i * .0022);
-      at_(() => { fx.burst(p, 0xffffff, 500, 60 * k, 1.5); fx.burst(p, 0xb15cff, 500, 38 * k, 2); this.ring(p, 0xb15cff, 60 * k, 1.4); this.ring(p, 0xffffff, 36 * k, 1); this.flash(p, 0xb15cff, 1200 * k, .6); }, 1.1);
-      shellColor = 0x7a2cff; shellSize = 70 * k;
-    } else if (style === 'sakura') {
-      core(0xff9ac8, .7);
-      for (let i = 0; i < 160; i++) at_(() => fx.emit(new V3(p.x + rnd(44 * k), p.y + (12 + Math.random() * 14) * k, p.z + rnd(20 * k)), new V3(rnd(8 * k) + 3, -(4 + Math.random() * 4) * k, rnd(6 * k)), i % 3 ? 0xffb3d4 : 0xffffff, 3 + Math.random() * 1.5, -1), i * .012);
-      for (let i = 0; i < 4; i++) fx.burst(p.clone().add(new V3(rnd(20 * k), 6 * k, rnd(10 * k))), 0xff9ac8, 80, 14 * k, 2.2, 2 * k);
-      shellColor = 0xff9ac8;
-    } else if (style === 'pixel') {
-      core(0x3cff7a, .7);
-      const cols = [0x3cff7a, 0xff3cac, 0x35b6ff, 0xffe03c];
-      for (let i = 0; i < 40; i++) at_(() => { const c = new V3(p.x + rnd(36 * k), p.y + (4 + Math.random() * 12) * k, p.z + rnd(14 * k));
-        for (let j = 0; j < 4; j++) for (let l = 0; l < 4; l++) fx.emit(new V3(c.x + j * 1.1 * k, c.y + l * 1.1 * k, c.z), new V3(0, 3 * k, 0), cols[i % 4], 1.1, 6); }, i * .04);
-      sparks(60, 0x3cff7a, 0, .6, 24); shellColor = 0x3cff7a;
+    } else if (GOALFX[style]) {
+      shellColor = GOALFX[style]({ view: this, p, k, fx, rnd, at_ });
     } else { // classic: team color blast, shock rings and a spark fountain
       core(tc, 1);
       sparks(90, tc, 0, .7, 26);
       fx.burst(p, 0xffffff, 60, 30 * k, .8, 0, true);
     }
-    const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.MeshBasicMaterial({ color: shellColor, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-    shell.position.copy(p); this.root.add(shell); if (this.shell) this.root.remove(this.shell.m); this.shell = { m: shell, t: 0, size: shellSize };
-    if (k === 1) { this.shake = style === 'supernova' ? 2 : 1.2; this.stadium?.cheer(1); }
+    if (shellColor != null) {
+      const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.MeshBasicMaterial({ color: shellColor, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+      shell.position.copy(p); this.root.add(shell); if (this.shell) this.root.remove(this.shell.m); this.shell = { m: shell, t: 0, size: shellSize };
+    }
+    if (k === 1) { if (!GOALFX[style]) this.shake = 1.2; this.stadium?.cheer(1); }
   }
   demoEffect(at) {
     const p = new V3(at.x, at.y, at.z);
