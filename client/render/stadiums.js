@@ -78,9 +78,27 @@ function walls(theme, sealed = false) {
 function floor(theme) {
   const S = 8;
   const tex = canvasTex(2 * W * S, (2 * L + 2 * GD) * S, (c, w, h) => {
-    for (let i = 0; i < 16; i++) { c.fillStyle = theme.grass[i % 2]; c.fillRect(0, i * h / 16, w, h / 16 + 1); }
-    for (let i = 0; i < 9000; i++) { c.fillStyle = `rgba(255,255,255,${Math.random() * .045})`; c.fillRect(Math.random() * w, Math.random() * h, 3, 3); }
-    c.strokeStyle = theme.line; c.lineWidth = 4; c.shadowColor = theme.line; c.shadowBlur = 8;
+    const base = c.createLinearGradient(0, 0, 0, h);
+    base.addColorStop(0, theme.grass[0]); base.addColorStop(.5, theme.grass[1]); base.addColorStop(1, theme.grass[0]);
+    c.fillStyle = base; c.fillRect(0, 0, w, h);
+    // mowing stripes: alternating light/dark bands with soft edges and a slight diagonal sheen
+    for (let i = 0; i < 20; i++) {
+      const y = i * h / 20, g = c.createLinearGradient(0, y, 0, y + h / 20);
+      const a = i % 2 ? .13 : 0;
+      g.addColorStop(0, `rgba(255,255,255,${a * .4})`); g.addColorStop(.5, `rgba(255,255,255,${a})`); g.addColorStop(1, `rgba(255,255,255,${a * .4})`);
+      c.fillStyle = g; c.fillRect(0, y, w, h / 20);
+      c.fillStyle = `rgba(0,0,0,${i % 2 ? 0 : .08})`; c.fillRect(0, y, w, h / 20);
+    }
+    // grass grain at three scales
+    for (const [n, sz, al] of [[26000, 1.5, .07], [9000, 3, .06], [900, 14, .035]]) for (let i = 0; i < n; i++) {
+      const light = Math.random() < .5; c.fillStyle = light ? `rgba(255,255,255,${Math.random() * al})` : `rgba(0,0,0,${Math.random() * al * 1.4})`;
+      c.fillRect(Math.random() * w, Math.random() * h, sz, sz * (1 + Math.random() * 2.5));
+    }
+    // worn patches in front of the goals and the kick-off spot
+    for (const [x, y, r] of [[w / 2, h / 2, 9 * S], [w / 2, GD * S + R * S + 2 * S, 16 * S], [w / 2, h - GD * S - R * S - 2 * S, 16 * S]]) {
+      const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(20,14,6,.16)'); g.addColorStop(1, 'rgba(20,14,6,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r);
+    }
+    c.strokeStyle = theme.line; c.lineWidth = 5; c.shadowColor = theme.line; c.shadowBlur = 14;
     const top = GD * S, len = 2 * L * S, mid = h / 2;
     c.strokeRect(R * S, top + R * S, w - 2 * R * S, len - 2 * R * S);
     c.beginPath(); c.moveTo(R * S, mid); c.lineTo(w - R * S, mid); c.stroke();
@@ -96,7 +114,7 @@ function floor(theme) {
   const g = new THREE.ShapeGeometry(shape);
   const uv = g.attributes.uv, p = g.attributes.position;
   for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + W) / (2 * W), (p.getY(i) + L + GD) / (2 * L + 2 * GD));
-  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: .82, metalness: .05 });
+  tex.anisotropy = 16; const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: .62, metalness: .06, envMapIntensity: .8 });
   const group = new THREE.Group();
   const main = new THREE.Mesh(g, mat);
   main.rotation.x = -Math.PI / 2; main.receiveShadow = true; group.add(main);
@@ -250,11 +268,27 @@ export function buildStadium(name, { density = 1, shadows = 2048, ultra = false,
   group.add(floor(theme), walls(theme, rules !== 'soccer'), standsAndCrowd(theme, time, density));
   if (rules === 'soccer') group.add(goals()); else group.add(rules === 'hoops' ? hoops() : volleyNet());
 
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(420, 24, 16), new THREE.ShaderMaterial({
+  const sunDir = new THREE.Vector3(name === 'sunset' ? -70 : 30, name === 'sunset' ? 40 : 80, 25).normalize();
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(420, 32, 20), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { a: { value: new THREE.Color(theme.sky[0]) }, b: { value: new THREE.Color(theme.sky[1]) } },
-    vertexShader: 'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: 'uniform vec3 a; uniform vec3 b; varying float h; void main(){ gl_FragColor = vec4(mix(a,b,smoothstep(0.0,0.55,h)),1.0); \n#include <colorspace_fragment>\n }',
+    uniforms: { a: { value: new THREE.Color(theme.sky[0]) }, b: { value: new THREE.Color(theme.sky[1]) }, glow: { value: new THREE.Color(theme.accent) }, sun: { value: new THREE.Color(theme.sun) }, sd: { value: sunDir }, night: { value: name === 'sunset' ? 0 : 1 }, t: time.t },
+    vertexShader: 'varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `uniform vec3 a; uniform vec3 b; uniform vec3 glow; uniform vec3 sun; uniform vec3 sd; uniform float night; uniform float t; varying vec3 d;
+      float hash(vec3 p){ p = fract(p * 0.3183099 + .1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(hash(vec3(i,1.0)), hash(vec3(i+vec2(1,0),1.0)), f.x), mix(hash(vec3(i+vec2(0,1),1.0)), hash(vec3(i+vec2(1,1),1.0)), f.x), f.y); }
+      void main(){
+        float h = max(d.y, 0.0);
+        vec3 c = mix(a, b, smoothstep(0.0, 0.6, h));
+        c += glow * 0.35 * exp(-h * 9.0);                                   // horizon glow
+        float sdot = max(dot(normalize(d), normalize(sd)), 0.0);
+        c += sun * (pow(sdot, 900.0) * 3.0 + pow(sdot, 14.0) * 0.28);        // sun disc + halo
+        if (night > .5) { vec3 g = floor(d * 420.0); float s = step(0.9972, hash(g)); c += vec3(s) * (0.5 + 0.5 * sin(t * 2.0 + hash(g + 3.0) * 30.0)) * smoothstep(0.08, 0.4, d.y); }
+        vec2 cp = d.xz / (d.y + 0.35) * 2.2 + vec2(t * 0.01, 0.0);
+        float cl = smoothstep(0.52, 0.85, noise(cp) * 0.6 + noise(cp * 2.3) * 0.3 + noise(cp * 5.0) * 0.1) * smoothstep(0.02, 0.3, d.y);
+        c = mix(c, mix(c, glow + sun * 0.4, 0.5) + 0.05, cl * 0.35);
+        gl_FragColor = vec4(c, 1.0);
+        #include <colorspace_fragment>
+      }`,
   }));
   group.add(sky);
 
@@ -268,6 +302,15 @@ export function buildStadium(name, { density = 1, shadows = 2048, ultra = false,
     const l = new THREE.PointLight(i ? theme.accent : theme.accent2, 900, 130, 1.7); l.position.set(sx * 36, 24, sz * 45); group.add(l); return l;
   });
   group.add(hemi, sun);
+  // soft light shafts from the roof (cheap additive cones, fading to nothing at the floor)
+  const beams = [];
+  if (shadows > 0 || density > .5) for (const [sx, sz, col] of [[-1, -1, theme.accent2], [1, -1, theme.accent], [-1, 1, theme.accent], [1, 1, theme.accent2]]) {
+    const hgt = H - 2, geo = new THREE.CylinderGeometry(1.2, 15, hgt, 24, 1, true); geo.translate(0, -hgt / 2, 0);
+    const cols = []; const pos = geo.attributes.position; for (let i = 0; i < pos.count; i++) { const k = 1 + pos.getY(i) / hgt; cols.push(k, k, k); }
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col, vertexColors: true, transparent: true, opacity: .07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    m.position.set(sx * W * .62, H - 1, sz * L * .5); m.rotation.set(sz * .16, 0, -sx * .12); m.renderOrder = 2; beams.push(m); group.add(m);
+  }
 
   // giant screens: ForgeGUI artwork (when reachable) with the live score on top
   const art = new Image(); art.crossOrigin = 'anonymous';
@@ -343,6 +386,7 @@ export function buildStadium(name, { density = 1, shadows = 2048, ultra = false,
     cheer(v = 1) { time.hype.value = Math.max(time.hype.value, v); },
     update(dt) {
       time.t.value += dt; time.hype.value = Math.max(0, time.hype.value - dt * .3);
+      beams.forEach((m, i) => { m.material.opacity = .055 + .03 * Math.sin(time.t.value * 1.3 + i * 1.7) + time.hype.value * .05; });
       const t = time.t.value;
       lamps.forEach((l, i) => { l.intensity = 320 + Math.sin(t * 2 + i * 3) * 120 + time.hype.value * 2500; });
       for (const s of spinners) {

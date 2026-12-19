@@ -3,6 +3,7 @@ import { rankName, cleanLoadout } from '../shared/constants.js';
 import { byId, rotation, DAY_MS } from '../shared/shop.js';
 import { UserError } from './auth.js';
 import { unlockedTitles } from '../shared/titles.js';
+import { dailyChallenges } from '../shared/challenges.js';
 
 export function createStats(db, { seasonDays = 90 } = {}) {
   const seasonMs = seasonDays * 86400000;
@@ -29,6 +30,25 @@ export function createStats(db, { seasonDays = 90 } = {}) {
     const u = db.get('SELECT * FROM users WHERE id=?', id); if (!u) return [];
     const rewards = db.get('SELECT COUNT(*) n FROM rewards WHERE user=?', id).n;
     return unlockedTitles({ wins: u.wins, losses: u.losses, goals: u.goals, assists: u.assists, saves: u.saves, mvps: u.mvps, playtime: u.playtime, mmr: u.mmr, placements: u.placements, rewards, staff: admins.includes(u.username.toLowerCase()) }).map(t => `title:${t}`);
+  };
+  const DAYMS = 86400000;
+  const challengesOf = id => {
+    const day = Math.floor(Date.now() / DAYMS);
+    return dailyChallenges(day).map(c => { const r = db.get('SELECT progress,done FROM challenge_progress WHERE user=? AND day=? AND id=?', id, day, c.id); return { ...c, progress: r?.progress || 0, done: !!r?.done }; });
+  };
+  // called inside the match-end transaction; returns the coins earned from completed challenges
+  const addChallengeProgress = (id, day, gained) => {
+    let coins = 0;
+    for (const c of dailyChallenges(day)) {
+      const add = gained[c.stat] || 0; if (!add) continue;
+      const r = db.get('SELECT progress,done FROM challenge_progress WHERE user=? AND day=? AND id=?', id, day, c.id);
+      if (r?.done) continue;
+      const progress = Math.min(c.target, (r?.progress || 0) + add), done = progress >= c.target ? 1 : 0;
+      db.run('INSERT INTO challenge_progress(user,day,id,progress,done) VALUES(?,?,?,?,?) ON CONFLICT(user,day,id) DO UPDATE SET progress=?, done=?', id, day, c.id, progress, done, progress, done);
+      if (done) coins += c.reward;
+    }
+    if (coins) db.run('UPDATE users SET coins=coins+? WHERE id=?', coins, id);
+    return coins;
   };
   const owned = id => [...db.all('SELECT item FROM inventory WHERE user=?', id).map(r => r.item), ...titlesOf(id)];
   const loadoutOf = u => cleanLoadout(JSON.parse(u.loadout || '{}'), owned(u.id));
@@ -65,7 +85,7 @@ export function createStats(db, { seasonDays = 90 } = {}) {
         FROM match_players p JOIN matches m ON m.id=p.match WHERE p.user=? ORDER BY m.id DESC LIMIT 20`, id);
       const rewards = db.all('SELECT season,title FROM rewards WHERE user=? ORDER BY season DESC', id);
       const position = u.placements ? null : db.get('SELECT COUNT(*)+1 n FROM users WHERE placements=0 AND mmr>?', u.mmr).n;
-      return { ...publicUser(u), owned: owned(id), history, rewards, position, season: rollSeason() };
+      return { ...publicUser(u), owned: owned(id), challenges: challengesOf(id), history, rewards, position, season: rollSeason() };
     },
     leaderboard(scope, meId) {
       const me = user(meId);
@@ -120,6 +140,7 @@ export function createStats(db, { seasonDays = 90 } = {}) {
           }
           if (!counted) continue;
           const lost = winner !== null && !won ? 1 : 0;
+          if (real && !p.abandoned) { const bonus = addChallengeProgress(p.userId, day, { goals: s.goals, saves: s.saves, assists: s.assists, wins: won, matches: 1, mvps: isMvp }); if (bonus) coins[p.userId] = (coins[p.userId] || 0) + bonus; }
           db.run('UPDATE users SET wins=wins+?, losses=losses+?, goals=goals+?, assists=assists+?, saves=saves+?, mvps=mvps+? WHERE id=?',
             won, lost, s.goals, s.assists, s.saves, isMvp, p.userId);
           if (playlist === 'ranked' && winner !== null) db.run(

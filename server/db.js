@@ -23,6 +23,7 @@ export function openDb(file) {
     CREATE TABLE IF NOT EXISTS match_players(match INTEGER, user INTEGER, team INTEGER, goals INTEGER, assists INTEGER,
       saves INTEGER, shots INTEGER, score INTEGER, mvp INTEGER, won INTEGER, mmr_delta INTEGER, PRIMARY KEY(match, user));
     CREATE TABLE IF NOT EXISTS rewards(user INTEGER, season INTEGER, title TEXT, PRIMARY KEY(user, season));
+    CREATE TABLE IF NOT EXISTS challenge_progress(user INTEGER, day INTEGER, id TEXT, progress INTEGER NOT NULL DEFAULT 0, done INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(user, day, id));
     CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
     CREATE TABLE IF NOT EXISTS inventory(user INTEGER, item TEXT, bought INTEGER, PRIMARY KEY(user, item));
   `);

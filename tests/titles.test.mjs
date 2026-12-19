@@ -29,4 +29,18 @@ assert.equal(new Set(TITLES.map(t => t.id)).size, TITLES.length); assert(unlocke
 // every day the shop shows 8 distinct items
 for (let d = 0; d < 60; d++) { const r = rotation(d * 86400000).items; assert.equal(new Set(r).size, 8); }
 ok('catalogue: ' + ITEMS.length + ' items, ≥5 per category, 13 cars, rotation stays valid');
+// daily challenges: server counts progress from finished matches and pays once
+import { dailyChallenges } from '../shared/challenges.js';
+const day0 = Math.floor(Date.now() / 86400000), today = dailyChallenges(day0);
+assert.equal(today.length, 3); assert.equal(new Set(today.map(c => c.stat)).size, 3); assert.deepEqual(today, dailyChallenges(day0));
+const before = stats.user(id).coins, c0 = stats.profile(id).challenges; assert.equal(c0.length, 3);
+const stat = { goals: 9, assists: 9, saves: 9, shots: 0, score: 100 };
+const players = [{ userId: id, team: 0 }, { userId: id + 1000, team: 1 }];
+db.run("INSERT INTO users(username,hash,salt,created) VALUES('bo','h','s',1)"); const id2 = db.get("SELECT id FROM users WHERE username='bo'").id; players[1].userId = id2;
+const rec = () => stats.record({ playlist: 'casual', size: 1, stadium: 'neon', seconds: 300, players, result: { winner: 0, mvp: String(id), score: [3, 0], stats: { [id]: stat, [id2]: { goals: 0, assists: 0, saves: 0, shots: 0, score: 1 } } } });
+const r1 = rec(), r2 = rec(), r3 = rec(), r4 = rec(); const c1 = stats.profile(id).challenges;
+assert(c1.every(c => c.done), 'all complete after 4 winning matches ' + JSON.stringify(c1));
+const gain = today.reduce((a, c) => a + c.reward, 0), base = r4.coins[id];
+assert.equal(r1.coins[id] + r2.coins[id] + r3.coins[id] + r4.coins[id] - 4 * base, gain, 'challenge coins paid exactly once');
+ok('daily challenges: counted by the server, rewarded once');
 console.log('TITLES OK'); process.exit(0);

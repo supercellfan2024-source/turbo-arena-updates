@@ -2,7 +2,7 @@
 // Buttons feed input.touch, which Input.read() merges with keyboard and gamepad.
 export const isTouch = () => matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 
-export function initTouch(input, onPress) {
+export function initTouch(input, onPress, settings = {}) {
   if (!isTouch()) return;
   input.touch = { s: 0, t: 0, j: false, b: false, d: false, roll: 0 };
   const root = document.createElement('div'); root.id = 'touch'; root.hidden = true;
@@ -20,7 +20,7 @@ export function initTouch(input, onPress) {
   };
   for (const d of defs) {
     const el = document.createElement('div'); el.className = `tb ${d[2]}`; el.textContent = d[1];
-    el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch {} down.set(e.pointerId, d); el.classList.add('on'); d[4]?.(); apply(); navigator.vibrate?.(8); });
+    el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch {} down.set(e.pointerId, d); el.classList.add('on'); d[4]?.(); apply(); if (settings.haptics !== false) navigator.vibrate?.(8); });
     const up = e => { down.delete(e.pointerId); if (![...down.values()].includes(d)) el.classList.remove('on'); apply(); };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
     root.append(el);

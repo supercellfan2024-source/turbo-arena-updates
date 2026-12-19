@@ -141,10 +141,10 @@ export class View {
   get tier() { return TIERS[this.settings.quality] || TIERS.high; }
   applySettings() {
     const t = this.tier;
-    this.renderer.setPixelRatio(t.ratio());
+    this.renderer.setPixelRatio(t.ratio() * (this.resScale || 1));
     this.renderer.shadowMap.enabled = t.shadows > 0;
     this.renderer.shadowMap.type = t.shadows >= 2048 ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
-    this.bloom.enabled = t.bloom > 0; this.bloom.strength = t.bloom; this.grade.enabled = !!t.ultra;
+    this.bloom.enabled = t.bloom > 0; this.bloom.strength = t.bloom; this.grade.enabled = t.bloom > 0;
     for (const rt of [this.composer.renderTarget1, this.composer.renderTarget2]) if (rt.samples !== t.samples) { rt.samples = t.samples; rt.dispose(); }
     this.blur.enabled = !!this.settings.motionBlur;
     // materials must recompile when shadows are toggled
@@ -160,7 +160,7 @@ export class View {
   clear() {
     this.root.traverse(o => { o.geometry?.dispose(); });
     this.root.clear(); this.cars.clear(); this.later = []; this.fxObjs = []; this.fx.density = 1; this.fx.points.material.size = 1.1;
-    this.scene.environment = this.roomEnv; this.scene.environmentIntensity = .4; this.stadium = null; this.ball = null; this.padMeshes = null; this.garage = null;
+    this.scene.environment = this.roomEnv; this.scene.environmentIntensity = .4; this.stadium = null; this.ball = null; this.padMeshes = null; this.garage = null; this.garageCar = null; this.garageKey = null; this.garageFlames = null;
   }
 
   loadStadium(name, rules = 'soccer') {
@@ -345,7 +345,7 @@ export class View {
       const m = this.cars.get(c.id);
       if (!m) continue;
       m.visible = !(c.demo > 0);
-      if (m.userData.label) m.userData.label.visible = m.visible && c.id !== state.me;
+      if (m.userData.label) m.userData.label.visible = m.visible && c.id !== state.me && this.settings.names !== false;
       if (!m.visible) continue;
       m.position.set(c.p.x, c.p.y, c.p.z); m.quaternion.set(c.q.x, c.q.y, c.q.z, c.q.w);
       const fwd = new V3(0, 0, 1).applyQuaternion(m.quaternion), up = new V3(0, 1, 0).applyQuaternion(m.quaternion);
@@ -441,7 +441,7 @@ export class View {
     }
     this.camLook.lerp(look, 1 - Math.exp(-14 * dt));
     this.camera.position.copy(this.camPos);
-    if (this.shake > 0) { this.shake -= dt * 1.4; this.camera.position.add(new V3().randomDirection().multiplyScalar(Math.max(0, this.shake) * .7)); }
+    if (this.shake > 0 && this.settings.shake !== false) { this.shake -= dt * 1.4; this.camera.position.add(new V3().randomDirection().multiplyScalar(Math.max(0, this.shake) * .7)); }
     this.camera.lookAt(this.camLook);
     const speed = Math.hypot(me.v.x, me.v.y, me.v.z);
     const fov = (this.settings.camFov || 68) + Math.max(0, speed - 24) * .65 + (me.boosting ? 7 : 0);
@@ -471,7 +471,7 @@ export class View {
       }
     }
     const key = JSON.stringify(loadout);
-    if (this.garageKey !== key || !this.garageCar?.parent) {
+    if (this.garageKey !== key || !this.garageCar || this.garageCar.parent !== this.garage) {
       if (this.garageCar) this.garage.remove(this.garageCar);
       this.garageCar = buildCar(loadout); this.garage.add(this.garageCar); this.garageKey = key;
       this.garageFlames = flames(BOOST_STYLES[loadout.boost] ? loadout.boost : 'plasma'); this.garageCar.add(this.garageFlames);
@@ -497,5 +497,13 @@ export class View {
     this.camera.lookAt(focus && innerWidth > 800 ? -1.8 : -2.4, 0, 0);
   }
 
+  // dynamic resolution: if frames take too long, render fewer pixels; give them back when there is headroom
+  adapt(frameMs) {
+    this.ft = (this.ft ?? frameMs) * .95 + frameMs * .05; this.adaptT = (this.adaptT || 0) + 1;
+    if (this.adaptT < 90 || !this.settings.autoRes) return; this.adaptT = 0;
+    const cur = this.resScale || 1; let next = cur;
+    if (this.ft > 26 && cur > .55) next = Math.max(.55, cur - .15); else if (this.ft < 15 && cur < 1) next = Math.min(1, cur + .1);
+    if (next !== cur) { this.resScale = next; this.renderer.setPixelRatio(this.tier.ratio() * next); this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(innerWidth, innerHeight); }
+  }
   render() { this.composer.render(); }
 }
