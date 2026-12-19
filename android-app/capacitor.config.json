@@ -1,0 +1,3 @@
+{ "appId": "com.turboarena.game", "appName": "Turbo Arena", "webDir": "www",
+  "server": { "androidScheme": "https" },
+  "android": { "backgroundColor": "#05061a" } }

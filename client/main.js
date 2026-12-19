@@ -2,6 +2,7 @@
 import { CARS, CAR_NAMES, PAINTS, WHEELS, BOOSTS, STADIUMS, STADIUM_NAMES, DECALS, GOAL_FX, DEFAULT_LOADOUT, cleanLoadout, QUICK_CHAT, SHOP_CARS, RULES, RULE_NAMES, RULE_HINTS } from '/shared/constants.js';
 import { ITEMS, SLOTS, RARITY, byId, rotation } from '/shared/shop.js';
 import { View } from './render/view.js';
+import { initTouch } from './touch.js';
 import { Input, DEFAULT_BINDS, LABELS } from './input.js';
 import { Audio_ } from './audio.js';
 import { Net } from './net.js';
@@ -40,6 +41,7 @@ addEventListener('fullscreenchange', () => {
 const view = new View($('#game'), settings);
 const audio = new Audio_(settings);
 const input = new Input(settings, onPress);
+initTouch(input, a => onPress(a));
 
 let loadout = cleanLoadout(store.get('loadout', DEFAULT_LOADOUT));
 let isAdmin = false, adminData = null, adminUnlocked = false;

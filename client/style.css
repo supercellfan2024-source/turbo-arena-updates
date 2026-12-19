@@ -78,3 +78,19 @@ tr.me{background:rgba(34,232,255,.12)}
 #hud:has(#replay:not([hidden])) .gauge{visibility:hidden}
 #say{position:absolute;left:18px;bottom:40px;width:min(420px,80vw);pointer-events:auto}#say input{width:100%;user-select:text}
 .admintable{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.admintable span{background:#ffffff12;border-radius:14px;padding:3px 10px;font-size:13px}.panel select,.panel input[type=number]{background:#0d1328;color:var(--text,#fff);border:1px solid var(--line);border-radius:8px;padding:8px}
+/* touch controls */
+#touch{position:fixed;inset:0;pointer-events:none;z-index:20;touch-action:none}
+#touch .tb{position:absolute;pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(20,30,80,.45);border:2px solid rgba(120,200,255,.55);color:#fff;font-weight:800;font-size:15px;letter-spacing:1px;backdrop-filter:blur(2px)}
+#touch .tb.on{background:rgba(34,232,255,.55);border-color:#fff}
+#touch .tl,#touch .tr{width:min(20vh,110px);height:min(20vh,110px);bottom:6vh;font-size:34px}
+#touch .tl{left:3vw}#touch .tr{left:calc(3vw + min(22vh,120px))}
+#touch .gas{right:4vw;bottom:6vh;width:min(24vh,130px);height:min(24vh,130px);background:rgba(20,120,80,.5)}
+#touch .brk{right:calc(4vw + min(27vh,142px));bottom:6vh;width:min(16vh,86px);height:min(16vh,86px)}
+#touch .jmp{right:calc(4vw + min(27vh,142px));bottom:calc(6vh + min(19vh,100px));width:min(18vh,96px);height:min(18vh,96px);background:rgba(120,60,200,.5)}
+#touch .bst{right:4vw;bottom:calc(6vh + min(27vh,142px));width:min(20vh,108px);height:min(20vh,108px);background:rgba(200,110,20,.55)}
+#touch .drf{right:calc(4vw + min(22vh,118px));bottom:calc(6vh + min(36vh,190px));width:min(13vh,70px);height:min(13vh,70px);font-size:11px}
+#touch .rl,#touch .rr{width:min(12vh,64px);height:min(12vh,64px);bottom:calc(6vh + min(24vh,130px));font-size:26px}
+#touch .rl{left:3vw}#touch .rr{left:calc(3vw + min(15vh,80px))}
+#touch .tp,#touch .tc,#touch .tq{top:2vh;width:min(11vh,56px);height:min(11vh,56px);font-size:22px}
+#touch .tp{right:2vw}#touch .tc{right:calc(2vw + min(13vh,68px))}#touch .tq{right:calc(2vw + min(26vh,136px))}
+@media (pointer:coarse){.btn{padding:13px 20px}#hint{display:none}.menu .btn{font-size:22px}}

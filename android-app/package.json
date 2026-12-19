@@ -1,0 +1,3 @@
+{ "name": "turbo-arena-android", "private": true, "version": "1.0.0",
+  "scripts": { "prep": "node prepare.mjs", "sync": "node prepare.mjs && cap sync android" },
+  "dependencies": { "@capacitor/android": "^6.2.0", "@capacitor/cli": "^6.2.0", "@capacitor/core": "^6.2.0" } }
