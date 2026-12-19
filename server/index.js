@@ -1,3 +1,4 @@
+import { PROTOCOL } from '../shared/constants.js';
 // Turbo Arena dedicated server: static client, WebSocket gateway, health check.
 import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
@@ -161,6 +162,7 @@ export async function startServer({ port = 3000, dbFile = join(ROOT, 'data', 'tu
     const conn = { ws, userId: null, token: null, inputs: bucket(75, 90), general: bucket(10, 40), strikes: 0, authing: false };
     ws.on('error', () => {});
     ws.on('close', () => signOut(conn));
+    try { ws.send(JSON.stringify({ t: 'proto', v: PROTOCOL })); } catch {}
     ws.on('message', async raw => {
       let m;
       try { m = JSON.parse(raw); } catch { return ws.close(1003); }

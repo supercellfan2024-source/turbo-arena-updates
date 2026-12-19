@@ -126,7 +126,8 @@ export class Audio_ {
       f.connect(g); if (p) { g.disconnect(); g.connect(p); p.connect(this.sfx); }
       return { g, p, f, o1, o2 };
     });
-    this.live = { eg, ef, osc, whine, wg, bg, dg, cg, rg, wind, others, on: false, nodes, hype: 0, rpm: 0, air: false, lastPad: 0 };
+    const sq = { o: c.createOscillator(), g: gain() }; sq.o.type = 'triangle'; sq.o.frequency.value = 1700; sq.o.connect(sq.g); sq.o.start();
+    this.live = { squeal: sq, eg, ef, osc, whine, wg, bg, dg, cg, rg, wind, others, on: false, nodes, hype: 0, rpm: 0, air: false, lastPad: 0 };
   }
   update(car, input, dt, others = []) {
     const L = this.live; if (!L || !car) return;
@@ -143,6 +144,8 @@ export class Audio_ {
     if (car.boosting && !L.on) { this.noise(.45, { freq: 600, sweep: 3200, gain: .3, q: .6 }); this.tone(80, .45, { type: 'sawtooth', gain: .16, slide: 260, cut: 900 }); this.tone(55, .5, { gain: .3, slide: 40 }); }
     L.on = car.boosting;
     L.dg.gain.setTargetAtTime(car.drift && car.ground ? .2 : 0, t, .05);
+    if (L.squeal) { L.squeal.o.frequency.setTargetAtTime(1500 + speed * 9 + Math.sin(t * 17) * 60, t, .05); L.squeal.g.gain.setTargetAtTime(car.drift && car.ground && speed > 12 ? .018 : 0, t, .06); }
+    if (input.b && car.boost < 1 && !car.boosting && t - (L.clickAt || 0) > .25) { L.clickAt = t; this.click(); }
     L.wind.gain.setTargetAtTime(Math.min(.1, Math.max(0, speed - 20) / 30 * .1) * (car.ground ? .6 : 1), t, .15);
     L.hype = Math.max(0, L.hype - dt * .25);
     L.cg.gain.setTargetAtTime(.05 + L.hype * .45, t, .15);
@@ -160,7 +163,7 @@ export class Audio_ {
   }
   stopMatch() {
     const L = this.live; if (!L) return;
-    for (const n of L.nodes) n.stop(); for (const { o } of L.osc) o.stop(); L.whine.stop();
+    for (const n of L.nodes) n.stop(); L.squeal?.o.stop(); L.squeal?.g.disconnect(); for (const { o } of L.osc) o.stop(); L.whine.stop();
     for (const v of L.others) { v.o1.stop(); v.o2.stop(); v.g.disconnect(); }
     for (const g of [L.eg, L.bg, L.dg, L.cg, L.rg, L.wg, L.wind]) g.disconnect();
     this.live = null;
@@ -178,10 +181,22 @@ export class Audio_ {
   go() { const t = this.ctx?.currentTime || 0; for (const f of [880, 1109, 1319]) this.tone(f, .6, { type: 'sawtooth', gain: .08, cut: 3500, at: t }); this.noise(.5, { freq: 1200, sweep: 6000, gain: .2, q: .4 }); this.tone(110, .4, { gain: .35, slide: 45 }); }
   overtime() { const t = this.ctx?.currentTime || 0; [0, .16, .32].forEach(d => { this.tone(330, .14, { type: 'square', gain: .1, at: t + d, cut: 2500 }); }); this.tone(660, .7, { type: 'sawtooth', gain: .08, at: t + .5, cut: 2500 }); this.cheer(.8); }
   // ball hit: layered thump + snap, pitched by power. Big hits get a bright "zing".
-  hit(speed) {
+  buy() { const t = this.ctx?.currentTime || 0; [784, 988, 1319, 1568].forEach((f, i) => { this.tone(f, .3, { type: 'triangle', gain: .12, at: t + i * .07 }); this.tone(f * 2, .2, { gain: .03, at: t + i * .07 }); }); this.noise(.5, { freq: 7000, type: 'highpass', gain: .08, at: t + .1, attack: .1 }); }
+  equip() { this.tone(660, .07, { type: 'triangle', gain: .2 }); this.tone(990, .1, { type: 'sine', gain: .15, at: (this.ctx?.currentTime || 0) + .06 }); this.noise(.06, { freq: 3500, gain: .08, type: 'highpass' }); }
+  unlock() { const t = this.ctx?.currentTime || 0; [523, 659, 784, 1047].forEach((f, i) => this.tone(f, .5, { type: 'sawtooth', gain: .05, cut: 2500, at: t + i * .1 })); this.tone(1568, .8, { gain: .08, at: t + .45, vib: 5 }); }
+  tick(final = false) { this.tone(final ? 1400 : 1000, .05, { type: 'square', gain: final ? .12 : .07, cut: 3500 }); if (final) this.tone(700, .08, { type: 'sine', gain: .1 }); }
+  click() { this.tone(240, .03, { type: 'square', gain: .05, cut: 1200 }); this.noise(.02, { freq: 2500, gain: .06 }); }
+  // a ball touch heard from where you are: quieter with distance, panned to its side
+  hitAt(speed, ball, car) {
+    if (!car) return this.hit(speed);
+    const d = { x: ball.x - car.p.x, y: ball.y - car.p.y, z: ball.z - car.p.z }, dist = Math.hypot(d.x, d.y, d.z), rel = rot(qConj(car.q), d);
+    this.hit(speed * Math.max(.25, 1 - dist / 140), Math.max(-.9, Math.min(.9, rel.x / Math.max(10, dist) * 1.5)));
+  }
+  hit(speed, pan = 0) {
     const g = Math.min(1, speed / 40);
-    this.tone(210 - g * 60, .18 + g * .12, { slide: 48, gain: .22 + g * .5 });
-    this.noise(.06, { freq: 3200, gain: .1 + g * .3, type: 'highpass' });
+    this.tone(210 - g * 60, .18 + g * .12, { slide: 48, gain: .22 + g * .5, pan });
+    this.noise(.06, { freq: 3200, gain: .1 + g * .3, type: 'highpass', pan });
+    this.noise(.12 + g * .25, { freq: 900, gain: .12 * g, q: .6, pan }); // body thump, rings longer on hard shots
     this.tone(1200 + g * 900, .09, { type: 'triangle', gain: .05 + g * .12, slide: 500 });
     if (speed > 30) { this.noise(.5, { freq: 3000, sweep: 800, gain: .12 * g, q: 3 }); this.tone(1800, .35, { type: 'sine', gain: .05, slide: 600 }); }
     this.cheer(g * .4);
@@ -216,6 +231,11 @@ export class Audio_ {
     else if (style === 'confetti') { for (let i = 0; i < 14; i++) this.noise(.05, { freq: 2200 + Math.random() * 3000, gain: .16, at: t + .1 + i * .05, q: 2 }); this.noise(1.6, { freq: 8000, gain: .08, type: 'highpass', at: t + .4, attack: .3 }); }
     else if (style === 'vortex') { this.noise(2.2, { freq: 300, sweep: 3400, gain: .25, q: 4, attack: .8 }); this.tone(120, 2, { type: 'sawtooth', gain: .12, slide: 900, cut: 1500, vib: 10 }); }
     else if (style === 'supernova') { this.tone(40, 2.4, { gain: .5, slide: 22 }); this.noise(.12, { freq: 5000, gain: .3, type: 'highpass' }); this.noise(2.6, { freq: 150, type: 'lowpass', gain: .5, at: t + .05 }); this.tone(1500, 1.4, { type: 'sine', gain: .06, slide: 4000, at: t + .05 }); }
+    else if (style === 'meteor') { for (let i = 0; i < 7; i++) { const d = .1 + i * .16; this.noise(.5, { freq: 2800, sweep: 300, gain: .2, q: 2, at: t + d }); this.tone(90, .5, { gain: .35, slide: 30, at: t + d + .25 }); this.noise(.3, { freq: 200, type: 'lowpass', gain: .4, at: t + d + .27 }); } }
+    else if (style === 'lightning') { for (let i = 0; i < 6; i++) { const d = i * .12 + .15; this.noise(.08, { freq: 6000, type: 'highpass', gain: .45, at: t + d }); this.noise(1.1, { freq: 120, type: 'lowpass', gain: .5, at: t + d + .08, attack: .02 }); this.tone(60, .9, { gain: .3, slide: 28, at: t + d + .1 }); } }
+    else if (style === 'blackhole') { this.noise(1.2, { freq: 3000, sweep: 120, gain: .3, q: 3, attack: .1 }); this.tone(900, 1.1, { type: 'sine', gain: .12, slide: -800 }); this.tone(34, 2.6, { gain: .6, slide: 18, at: t + 1.1 }); this.noise(.25, { freq: 6000, type: 'highpass', gain: .35, at: t + 1.1 }); this.noise(2, { freq: 200, type: 'lowpass', gain: .5, at: t + 1.1 }); }
+    else if (style === 'sakura') { [1047, 1319, 1568, 1976, 2349].forEach((f, i) => this.tone(f, 1.2, { type: 'sine', gain: .07, at: t + .1 + i * .12, vib: 5 })); for (let i = 0; i < 10; i++) this.noise(.25, { freq: 5000, gain: .05, type: 'highpass', at: t + .4 + i * .12, attack: .1 }); }
+    else if (style === 'pixel') { [523, 659, 784, 1047, 1319, 1568, 2093].forEach((f, i) => this.tone(f, .09, { type: 'square', gain: .09, at: t + .05 + i * .07, cut: 4000 })); for (let i = 0; i < 12; i++) this.tone(400 + (i * 137) % 1200, .05, { type: 'square', gain: .05, at: t + .6 + i * .06 }); }
     this.cheer(1);
   }
   end(won) {

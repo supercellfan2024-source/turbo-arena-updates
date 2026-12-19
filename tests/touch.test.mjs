@@ -1,0 +1,23 @@
+// Touch controls: overlay appears in a match and holding GAS drives the car.
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { startServer } from '../server/index.js';
+import { mkdtempSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const s = await startServer({ port: 0, dbFile: join(mkdtempSync(join(tmpdir(), 'tt-')), 't.db') });
+const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+await ctx.addInitScript(() => localStorage.setItem('turbo.settings', '{"quality":"low"}'));
+const page = await ctx.newPage(); const errors = []; page.on('pageerror', e => errors.push(e.message));
+await page.goto(`http://localhost:${s.port}`);
+await page.tap('button:has-text("Play")'); await page.tap('button:has-text("easy")');
+await page.waitForFunction(() => turbo.game.match.phase === 'play', null, { timeout: 60000 });
+await page.waitForSelector('#touch:not([hidden])', { timeout: 5000 });
+const fire = (sel, type) => page.evaluate(([sel, type]) => document.querySelector(sel).dispatchEvent(new PointerEvent(type, { pointerId: 7, bubbles: true })), [sel, type]);
+const speed = () => page.evaluate(() => { const c = turbo.game.match.car(turbo.game.you); return Math.hypot(c.v.x, c.v.y, c.v.z); });
+const s0 = await speed(); await fire('#touch .gas', 'pointerdown'); await page.waitForTimeout(1500);
+const s1 = await speed(); await fire('#touch .gas', 'pointerup');
+assert(s1 > s0 + 3, `car did not accelerate (${s0} -> ${s1})`);
+await page.screenshot({ path: process.env.SHOT || '/tmp/touch.png' });
+assert.deepStrictEqual(errors, []);
+console.log('✔ touch controls drive the car'); await b.close(); await s.close(); process.exit(0);

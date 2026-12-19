@@ -2,6 +2,7 @@
 import { rankName, cleanLoadout } from '../shared/constants.js';
 import { byId, rotation, DAY_MS } from '../shared/shop.js';
 import { UserError } from './auth.js';
+import { unlockedTitles } from '../shared/titles.js';
 
 export function createStats(db, { seasonDays = 90 } = {}) {
   const seasonMs = seasonDays * 86400000;
@@ -22,7 +23,14 @@ export function createStats(db, { seasonDays = 90 } = {}) {
     return { season, endsAt: now + seasonMs };
   }
 
-  const owned = id => db.all('SELECT item FROM inventory WHERE user=?', id).map(r => r.item);
+  const admins = (process.env.TURBO_ADMINS || 'FluxIsTheGoat').toLowerCase().split(',').map(x => x.trim());
+  // titles are unlocked from stats the server owns, so they appear in `owned` as title:<id>
+  const titlesOf = id => {
+    const u = db.get('SELECT * FROM users WHERE id=?', id); if (!u) return [];
+    const rewards = db.get('SELECT COUNT(*) n FROM rewards WHERE user=?', id).n;
+    return unlockedTitles({ wins: u.wins, losses: u.losses, goals: u.goals, assists: u.assists, saves: u.saves, mvps: u.mvps, playtime: u.playtime, mmr: u.mmr, placements: u.placements, rewards, staff: admins.includes(u.username.toLowerCase()) }).map(t => `title:${t}`);
+  };
+  const owned = id => [...db.all('SELECT item FROM inventory WHERE user=?', id).map(r => r.item), ...titlesOf(id)];
   const loadoutOf = u => cleanLoadout(JSON.parse(u.loadout || '{}'), owned(u.id));
   const publicUser = u => u && ({
     id: u.id, username: u.username, avatar: u.avatar, region: u.region, loadout: loadoutOf(u),

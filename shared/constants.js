@@ -19,15 +19,15 @@ export const STADIUM_NAMES = { neon: 'Neon Stadium', sunset: 'Sunset Arena', cyb
 
 // Vehicle designs: cosmetic only, every car shares one hitbox so ranked stays fair.
 export const CARS = ['vanguard', 'comet', 'bulwark', 'viper', 'nomad']; // free
-export const SHOP_CARS = ['stiletto', 'volt', 'monarch'];
-export const CAR_NAMES = { vanguard: 'Vanguard', comet: 'Comet', bulwark: 'Bulwark', viper: 'Viper', nomad: 'Nomad', stiletto: 'Stiletto', volt: 'Volt', monarch: 'Monarch' };
+export const SHOP_CARS = ['stiletto', 'volt', 'monarch', 'phantom', 'apex', 'reaper', 'tronic', 'aurora'];
+export const CAR_NAMES = { vanguard: 'Vanguard', comet: 'Comet', bulwark: 'Bulwark', viper: 'Viper', nomad: 'Nomad', stiletto: 'Stiletto', volt: 'Volt', monarch: 'Monarch', phantom: 'Phantom', apex: 'Apex GT', reaper: 'Reaper', tronic: 'Tronic', aurora: 'Aurora' };
 export const PAINTS = ['#1e8bff', '#ff7a1a', '#e8263d', '#8a3ffc', '#12b886', '#f7c600', '#f2f4f8', '#15171c', '#ff4fb0', '#00d4d8'];
 export const WHEELS = ['sport', 'turbine', 'spoke', 'disc'];
 export const BOOSTS = ['plasma', 'flame', 'toxic', 'violet'];
 export const DECALS = ['none'];
 export const GOAL_FX = ['classic'];
-export const DEFAULT_LOADOUT = { car: 'vanguard', paint: '#1e8bff', wheels: 'sport', boost: 'plasma', decal: 'none', goal: 'classic' };
-const FREE = { car: CARS, paint: PAINTS, wheels: WHEELS, boost: BOOSTS, decal: DECALS, goal: GOAL_FX };
+export const DEFAULT_LOADOUT = { car: 'vanguard', paint: '#1e8bff', wheels: 'sport', boost: 'plasma', decal: 'none', goal: 'classic', title: 'none', banner: 'plain' };
+const FREE = { car: CARS, paint: PAINTS, wheels: WHEELS, boost: BOOSTS, decal: DECALS, goal: GOAL_FX, title: ['none'], banner: ['plain'] };
 
 // Free options are always allowed; shop items only when their id is in `owned`.
 export function cleanLoadout(l = {}, owned = []) {
@@ -51,3 +51,6 @@ export const RULE_NAMES = { soccer: 'Soccer', hoops: 'Hoops (basketball)', volle
 export const RULE_HINTS = { soccer: '', hoops: 'Drop the ball through the ring from above to score', volley: 'Keep the ball off your floor. Land it on the other side to score' };
 export const HOOP = { y: 10, r: 6, tube: .45, z: ARENA.halfL - 12, boardW: 8, boardH: 5, boardT: .6 };
 export const NET = { h: 7, t: .5 };
+
+// Bump when physics or the match protocol change in a way old clients cannot follow (PC and Android must agree).
+export const PROTOCOL = 2;

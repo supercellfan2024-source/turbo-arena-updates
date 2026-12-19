@@ -37,6 +37,8 @@ export class Input {
   read() {
     const b = a => (this.down(a) ? 1 : 0);
     const i = { t: b('forward') - b('back'), s: b('right') - b('left'), roll: b('rollRight') - b('rollLeft'), j: !!b('jump'), b: !!b('boost'), d: !!b('drift') };
+    const tc = this.touch;
+    if (tc) { i.s ||= tc.s; i.t ||= tc.t; i.roll ||= tc.roll; i.j ||= tc.j; i.b ||= tc.b; i.d ||= tc.d; }
     const g = this.pad();
     if (g) {
       const dz = v => (Math.abs(v) < .15 ? 0 : v);
