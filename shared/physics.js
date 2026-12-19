@@ -81,7 +81,7 @@ function stepCar(c, inp, dt, opts) {
 
     // steering: tight at low speed, stable at high speed; powerslide turns much harder
     const k = clamp(Math.abs(vf) / CAR.maxSpeed, 0, 1);
-    const turn = Math.min(Math.abs(vf) / 6, 1) * lerp(3.0, 1.55, Math.pow(k, .65)) * (inp.d ? 1.55 : 1);
+    const turn = Math.min(Math.abs(vf) / 6, 1) * lerp(2.8, 2.05, Math.pow(k, .65)) * (inp.d ? 1.55 : 1);
     const yaw = -c.steer * turn * (vf >= -0.5 ? 1 : -1);
     const wYaw = lerp(dot(c.w, n), yaw, 1 - Math.exp(-(inp.d ? 8 : 12) * dt));
     c.w = mul(n, wYaw);

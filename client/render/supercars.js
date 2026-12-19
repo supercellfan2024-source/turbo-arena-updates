@@ -87,9 +87,6 @@ export const SUPER = {
     }
     car.add(box(1.5, .03, .26, M.blue, 0, span(d.body, nose - .2)[0] - .005, nose - .32));
     // huge roof air intake and dorsal fin
-    const scoop = loft([[rz - .5, roof - .02], [rz + .2, roof - .02], [rz + .28, roof + .26], [rz - .1, roof + .3]], () => .21, M.blue, 3); car.add(scoop);
-    car.add(box(.3, .16, .06, M.black, 0, roof + .17, rz + .27));
-    car.add(loft([[rear + .1, top(rear + .1)], [rear + .2, d.wing - .08], [rear + .9, d.wing - .3], [rz - .5, roof - .02]], () => .035, M.carbon, 2.5));
     // two-plane floating wing
     car.add(box(1.96, .05, .46, M.blue, 0, d.wing, rear + .06), box(1.96, .04, .3, M.carbon, 0, d.wing + .14, rear + .02));
     for (const s of [-.96, .96]) car.add(box(.05, .34, .66, M.carbon, s, d.wing + .06, rear + .06));
