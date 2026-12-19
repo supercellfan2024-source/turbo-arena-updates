@@ -20,6 +20,18 @@ export class Input {
       this.held.add(e.code);
     });
     addEventListener('keyup', e => this.held.delete(e.code));
+    // mouse buttons are bindable too: Mouse0 left, Mouse1 middle, Mouse2 right, Mouse3/4 side buttons
+    addEventListener('mousedown', e => {
+      const code = 'Mouse' + e.button;
+      if (this.capturing) { e.preventDefault(); const f = this.capturing; this.capturing = null; return f(code); }
+      if (!this.playing || e.target.closest?.('button, input, a, select')) return;
+      e.preventDefault();
+      for (const [a, keys] of Object.entries(this.settings.binds)) if (keys.includes(code)) this.onPress(a);
+      if (this.settings.binds.jump.includes(code)) this.taps = Math.min(2, this.taps + 1);
+      this.held.add(code);
+    });
+    addEventListener('mouseup', e => this.held.delete('Mouse' + e.button));
+    addEventListener('contextmenu', e => { if (this.playing || this.capturing) e.preventDefault(); });
     addEventListener('blur', () => this.held.clear());
   }
   down(a) { return this.settings.binds[a].some(k => this.held.has(k)); }

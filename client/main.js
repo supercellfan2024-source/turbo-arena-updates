@@ -18,6 +18,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('turbo.' + k, JSON.stringify(v)); } catch {} },
 };
 
+const keyName = k => /^Mouse\d$/.test(k) ? ['Mouse Left', 'Mouse Middle', 'Mouse Right', 'Mouse Back', 'Mouse Forward'][+k[5]] || k : k;
 const settings = { v: 2, volume: .8, music: .6, sfx: .9, quality: isTouch() ? 'low' : 'high', autoRes: isTouch(), shake: true, names: true, touchOpacity: 1, lefty: false, haptics: true, motionBlur: false, camDistance: 11, camHeight: 4.1, camFov: 68, fullscreen: false, ...store.get('settings', {}) };
 if (settings.camDistance < 10) settings.camDistance = 11; // bigger field, wider camera
 settings.binds = { ...DEFAULT_BINDS, ...settings.binds };
@@ -414,7 +415,7 @@ const screens = {
     <div class="row spread">Show FPS<input type="checkbox" data-set="showFps" ${settings.showFps ? 'checked' : ''}></div>
     <div class="row spread">Motion blur<input type="checkbox" data-set="motionBlur" ${settings.motionBlur ? 'checked' : ''}></div>
     <div class="row spread">Fullscreen in matches (stops Ctrl+W closing the tab in Chrome/Edge)<input type="checkbox" data-set="fullscreen" ${settings.fullscreen ? 'checked' : ''}></div>
-    <h3>Key bindings (click, then press a key)</h3><table>${Object.keys(LABELS).map(a => `<tr><td>${LABELS[a]}</td><td>${btn(params.capture === a ? 'press a key…' : settings.binds[a].join(' / '), `bind:${a}`, 'small')}</td></tr>`).join('')}</table>
+    <h3>Key bindings (click, then press a key or mouse button)</h3><table>${Object.keys(LABELS).map(a => `<tr><td>${LABELS[a]}</td><td>${btn(params.capture === a ? 'press a key…' : settings.binds[a].map(keyName).join(' / '), `bind:${a}`, 'small')}</td></tr>`).join('')}</table>
     <div class="row">${btn('Restore defaults', 'defaults', 'small')}</div>
     <p class="mute">Gamepad: RT/LT drive, left stick steer and air pitch, A jump, B boost, X drift, Y ball camera, LB/RB roll, Start pause.</p></div>`,
 
@@ -583,4 +584,4 @@ $('#fps').hidden = !settings.showFps;
 render();
 setLanguage(settings.lang);
 requestAnimationFrame(loop);
-window.turbo = { get game() { return game; }, get room() { return room; }, get me() { return me; }, get friends() { return friends; }, net, get view() { return view; }, get actions() { return actions; } }; // used by automated tests
+window.turbo = { get game() { return game; }, get room() { return room; }, get me() { return me; }, get friends() { return friends; }, net, get view() { return view; }, get actions() { return actions; }, input }; // used by automated tests
