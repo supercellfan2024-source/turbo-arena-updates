@@ -6,10 +6,12 @@ import { dirname } from 'node:path';
 import { createHash, createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'node:crypto';
 
 const cfg = (env = process.env) => env.BACKUP_REPO && env.BACKUP_TOKEN ? {
-  repo: env.BACKUP_REPO, token: env.BACKUP_TOKEN, path: env.BACKUP_PATH || 'turbo.db.bak', branch: env.BACKUP_BRANCH || 'main', key: env.BACKUP_KEY || '',
+  repo: env.BACKUP_REPO, token: env.BACKUP_TOKEN, path: env.BACKUP_PATH || 'turbo.db.bak', branch: env.BACKUP_BRANCH || '', key: env.BACKUP_KEY || '',
 } : null;
 const api = (c, extra = {}) => ({ headers: { authorization: `Bearer ${c.token}`, 'user-agent': 'turbo-arena', 'x-github-api-version': '2022-11-28', ...extra } });
-const url = c => `https://api.github.com/repos/${c.repo}/contents/${encodeURIComponent(c.path)}`;
+const url = c => `https://api.github.com/repos/${c.repo.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '')}/contents/${encodeURIComponent(c.path)}`;
+const ref = c => (c.branch ? `?ref=${c.branch}` : '');
+const why = async (r, c) => { let m = ''; try { m = (await r.json()).message || ''; } catch {} return `GitHub answered ${r.status} ${m} (repo "${c.repo}", branch "${c.branch || 'default'}"; 404 = wrong repo name, token without access to it, or branch does not exist)`; };
 
 export const seal = (buf, pass) => { // salt(16) | iv(12) | tag(16) | data
   if (!pass) return buf;
@@ -28,9 +30,9 @@ export const unseal = (buf, pass) => {
 export async function restore(file, env = process.env, log = console.log) {
   const c = cfg(env); if (!c || existsSync(file)) return false;
   try {
-    const r = await fetch(`${url(c)}?ref=${c.branch}`, api(c, { accept: 'application/vnd.github.raw+json' }));
+    const r = await fetch(`${url(c)}${ref(c)}`, api(c, { accept: 'application/vnd.github.raw+json' }));
     if (r.status === 404) { log('Backup: no copy yet, starting empty'); return false; }
-    if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
+    if (!r.ok) throw new Error(await why(r, c));
     const data = unseal(Buffer.from(await r.arrayBuffer()), c.key);
     mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, data);
     log(`Backup: restored ${data.length} bytes`); return true;
@@ -47,14 +49,14 @@ export function startBackup(db, file, env = process.env, { every = 300000, log =
       rmSync(tmp, { force: true }); db.exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`);
       const raw = readFileSync(tmp), h = createHash('sha256').update(raw).digest('hex');
       if (h === last) return;
-      if (!sha) { const g = await fetch(`${url(c)}?ref=${c.branch}`, api(c)); if (g.ok) sha = (await g.json()).sha; }
-      const put = async () => fetch(url(c), { method: 'PUT', ...api(c, { 'content-type': 'application/json' }), body: JSON.stringify({ message: 'database backup', branch: c.branch, content: seal(raw, c.key).toString('base64'), ...(sha ? { sha } : {}) }) });
+      if (!sha) { const g = await fetch(`${url(c)}${ref(c)}`, api(c)); if (g.ok) sha = (await g.json()).sha; }
+      const put = async () => fetch(url(c), { method: 'PUT', ...api(c, { 'content-type': 'application/json' }), body: JSON.stringify({ message: 'database backup', ...(c.branch ? { branch: c.branch } : {}), content: seal(raw, c.key).toString('base64'), ...(sha ? { sha } : {}) }) });
       let r = await put();
-      if (r.status === 409 || r.status === 422) { const g = await fetch(`${url(c)}?ref=${c.branch}`, api(c)); if (g.ok) { sha = (await g.json()).sha; r = await put(); } }
-      if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
+      if (r.status === 409 || r.status === 422) { const g = await fetch(`${url(c)}${ref(c)}`, api(c)); if (g.ok) { sha = (await g.json()).sha; r = await put(); } }
+      if (!r.ok) throw new Error(await why(r, c));
       sha = (await r.json()).content.sha; last = h; log(`Backup: saved (${raw.length} bytes)`);
     } catch (e) { log(`Backup failed: ${e.message}`); } finally { busy = false; rmSync(tmp, { force: true }); }
   }
-  const t = setInterval(now, every); t.unref?.();
+  const t = setInterval(now, every); t.unref?.(); setTimeout(now, 15000).unref?.(); // first copy right after start
   return { stop: () => clearInterval(t), now };
 }
