@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node server/index.js",
     "test": "node tests/sim.test.mjs && node tests/grip.test.mjs && node tests/demo.test.mjs && node tests/shop.test.mjs && node tests/update.test.mjs && node tests/chat.test.mjs && node tests/dodge.test.mjs && node tests/modes.test.mjs && node tests/backup.test.mjs && node tests/titles.test.mjs && node tests/admin.test.mjs && node tests/online.test.mjs",
-    "test:browser": "node tests/browser-online.mjs . && node tests/features.test.mjs && node tests/touch.test.mjs && node tests/garage.test.mjs",
+    "test:browser": "node tests/browser-online.mjs . && node tests/features.test.mjs && node tests/touch.test.mjs && node tests/garage.test.mjs && node tests/mouse.test.mjs",
     "fetch-assets": "node scripts/fetch-assets.mjs",
     "build:windows": "bash scripts/build-windows.sh"
   },
