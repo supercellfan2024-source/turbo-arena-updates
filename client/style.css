@@ -94,3 +94,7 @@ tr.me{background:rgba(34,232,255,.12)}
 #touch .tp,#touch .tc,#touch .tq{top:2vh;width:min(11vh,56px);height:min(11vh,56px);font-size:22px}
 #touch .tp{right:2vw}#touch .tc{right:calc(2vw + min(13vh,68px))}#touch .tq{right:calc(2vw + min(26vh,136px))}
 @media (pointer:coarse){.btn{padding:13px 20px}#hint{display:none}.menu .btn{font-size:22px}}
+.plate{display:flex;align-items:center;gap:14px;padding:16px 20px;border-radius:14px;margin:6px 0 12px;border:1px solid rgba(255,255,255,.18);text-shadow:0 1px 4px rgba(0,0,0,.7)}
+.plate .av{font-size:44px}.plate b{font-size:26px}.plate .ttl{font-size:14px;letter-spacing:2px;text-transform:uppercase;color:#ffe9a8}
+.item .bn{height:38px;border-radius:8px;margin:6px 0;border:1px solid rgba(255,255,255,.2)}
+.locked{display:inline-flex;flex-direction:column;padding:6px 12px;border-radius:10px;border:1px dashed rgba(255,255,255,.25);color:#8a93b5;font-size:13px}.locked small{font-size:10px;opacity:.8}

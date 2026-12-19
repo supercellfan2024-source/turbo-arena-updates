@@ -18,7 +18,7 @@ const url = `http://localhost:${proxy.address().port}`;
 const errors = [];
 const open = async name => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const p = await b.newPage({ viewport: { width: 640, height: 360 } });
+  const cx = await b.newContext({ viewport: { width: 640, height: 360 } }); await cx.addInitScript(() => localStorage.setItem('turbo.server', 'local')); const p = await cx.newPage();
   p.on('pageerror', e => errors.push(`${name}: ${e.stack}`));
   await p.addInitScript(() => localStorage.setItem('turbo.settings', '{"quality":"low"}'));
   await p.goto(url);

@@ -41,7 +41,7 @@ assert(p.season.season === 2 && p.mmr === 1160 && p.placements === 5 && p.reward
 console.log('✔ season rollover: reward granted, rating soft reset');
 
 const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const page = await b.newPage({ viewport: { width: 640, height: 360 } });
+const ctx0 = await b.newContext({ viewport: { width: 640, height: 360 } }); await ctx0.addInitScript(() => localStorage.setItem('turbo.server', 'local')); const page = await ctx0.newPage();
 const errors = []; page.on('pageerror', e => errors.push(e.message));
 await page.addInitScript(() => localStorage.setItem('turbo.settings', '{"quality":"low"}'));
 await page.goto(`http://localhost:${s.port}`);

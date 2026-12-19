@@ -22,6 +22,11 @@ const DESIGNS = {
   stiletto: { body: [[-1.72,-.25],[1.68,-.3],[1.95,-.22],[.95,.02],[-.15,.17],[-1.2,.3],[-1.74,.25]], cab: [[-1.05,.22],[-.45,.49],[-.05,.47],[.8,.08]], w: 1.58, cw: .98, wing: 0, fin: false, r: .37, taper: .34, round: 5 },
   volt:     { body: [[-1.74,-.22],[1.62,-.28],[1.9,-.06],[1.35,.16],[.45,.22],[-.8,.3],[-1.76,.16]], cab: [[-1.3,.24],[-.55,.66],[.1,.62],[1.05,.16]], w: 1.46, cw: 1.08, wing: 0, fin: false, r: .39, taper: .3, round: 2.8 },
   monarch:  { body: [[-1.74,-.24],[1.64,-.28],[1.9,-.1],[1.62,.14],[.7,.26],[-.5,.28],[-1.76,.3]], cab: [[-.95,.26],[-.4,.6],[.15,.56],[.85,.2]], w: 1.6, cw: 1.0, wing: .46, fin: false, r: .39, taper: .24, round: 2.6 },
+  phantom:  { body: [[-1.78,-.24],[1.7,-.3],[2.0,-.24],[1.1,-.0],[-.2,.12],[-1.2,.2],[-1.8,.18]], cab: [[-1.0,.17],[-.4,.4],[.25,.38],[.95,.02]], w: 1.52, cw: .86, wing: 0, fin: false, r: .37, taper: .5 },
+  apex:     { body: [[-1.78,-.26],[1.72,-.3],[1.94,-.2],[1.2,.06],[.3,.16],[-1.1,.27],[-1.8,.2]], cab: [[-.95,.2],[-.45,.5],[.12,.5],[.85,.1]], w: 1.62, cw: 1.0, wing: .66, fin: false, r: .38, taper: .3, round: 3 },
+  reaper:   { body: [[-1.75,-.24],[1.74,-.28],[1.98,-.12],[1.7,.2],[.8,.3],[-.6,.3],[-1.76,.3]], cab: [[-1.1,.3],[-.7,.62],[-.1,.62],[.5,.3]], w: 1.5, cw: .98, wing: 0, fin: false, r: .4, taper: .16, round: 2.4 },
+  tronic:   { body: [[-1.74,-.24],[1.7,-.26],[1.86,.02],[1.6,.26],[-.2,.3],[-1.74,.32]], cab: [[-1.2,.3],[-.6,.66],[.5,.66],[1.1,.28]], w: 1.46, cw: 1.2, wing: 0, fin: false, r: .42, taper: .05 },
+  aurora:   { body: [[-1.78,-.2],[1.7,-.26],[1.94,-.12],[1.4,.1],[.2,.2],[-1.3,.26],[-1.8,.12]], cab: [[-1.2,.2],[-.6,.58],[.35,.56],[1.1,.1]], w: 1.44, cw: 1.0, wing: 0, fin: false, r: .37, taper: .36, round: 3.4 },
   nomad:    { body: [[-1.7,-.22],[1.55,-.22],[1.8,.02],[1.55,.24],[.6,.28],[-1.7,.22]], cab: [[-.75,.24],[-.45,.66],[.25,.66],[.65,.26]], w: 1.3, cw: 1.1, wing: .7, fin: false, r: .45, taper: 0.18 },
 };
 
@@ -92,6 +97,11 @@ const DECAL_GLSL = {
   split: ['step(p.y, -0.02 + p.z * 0.06)', 'vec3(0.04)'],
   bolt: ['step(abs(p.y + p.x * 0.3 - 0.12 * (abs(fract(p.z * 1.6) - 0.5) * 4.0 - 1.0)), 0.09)', 'vec3(1.0, 0.85, 0.05)'],
   circuit: ['max(step(0.9, fract(p.x * 4.0)) * step(0.4, fract(p.z * 1.7)), step(0.9, fract(p.z * 3.0 + floor(p.x * 4.0) * 0.37)))', 'vec3(0.1, 1.0, 0.6)'],
+  hex: ['step(0.78, abs(sin(p.x * 14.0) * sin(p.z * 8.0 + p.x * 7.0) + cos(p.z * 14.0 + p.y * 3.0) * 0.5))', 'mix(diffuseColor.rgb, vec3(0.0), 0.65)'],
+  waves: ['step(0.0, sin(p.z * 10.0 + sin(p.x * 6.0) * 1.2) - 0.5)', 'mix(diffuseColor.rgb, vec3(0.7, 0.95, 1.0), 0.8)'],
+  scales: ['step(0.55, abs(sin(p.z * 18.0 + step(0.5, fract(p.x * 4.5)) * 1.6)) * abs(sin(p.x * 18.0)))', 'mix(diffuseColor.rgb, vec3(0.02, 0.25, 0.12), 0.75)'],
+  zebra: ['step(0.0, sin(p.z * 13.0 + p.x * 6.0 + sin(p.y * 9.0) * 1.3))', 'vec3(0.96)'],
+  hazard: ['step(0.5, fract((p.z + p.x) * 3.2)) * step(p.z, 0.4)', 'vec3(1.0, 0.8, 0.0)'],
   galaxy: ['1.0', 'mix(vec3(0.03, 0.0, 0.14), vec3(0.45, 0.05, 0.6), 0.5 + 0.5 * sin(p.z * 2.3 + sin(p.x * 3.1) * 2.0)) + step(0.985, fract(sin(dot(floor(p * 22.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453))'],
 };
 function addDecal(material, name) {
@@ -135,6 +145,25 @@ function wheel(style, r, accent) {
       for (let i = 0; i < 12; i++) spoke(side, i / 12 * Math.PI * 2, .06, R - .03, .015, .085, mat.rim, .7);
       const inner = new THREE.Mesh(new THREE.TorusGeometry(.06, .012, 8, 20), glow); inner.rotation.y = Math.PI / 2; inner.position.x = side; spin.add(inner);
       cap(side * 1.12, .055, glow);
+    } else if (style === 'saw') {
+      const n = 14; for (let i = 0; i < n; i++) spoke(side * 1.05, i / n * Math.PI * 2, R * .72, R + .01, .03, .07, mat.rim, .55);
+      const dd = new THREE.Mesh(new THREE.CylinderGeometry(R * .74, R * .74, .03, 24), mat.well); dd.rotation.z = Math.PI / 2; dd.position.x = side; spin.add(dd);
+      cap(side * 1.1, .07, glow);
+    } else if (style === 'mesh') {
+      for (const k of [.3, .5, .7, .9]) { const h = new THREE.Mesh(new THREE.TorusGeometry(R * k, .012, 6, 28), mat.rim); h.rotation.y = Math.PI / 2; h.position.x = side; spin.add(h); }
+      for (let i = 0; i < 12; i++) spoke(side, i / 12 * Math.PI * 2, .03, R, .012, .02, mat.rim);
+      cap(side * 1.1, .05, glow);
+    } else if (style === 'gear') {
+      const n = 10; for (let i = 0; i < n; i++) spoke(side * 1.05, i / n * Math.PI * 2, R * .82, R + .005, .04, .09, mat.rim);
+      const dd = new THREE.Mesh(new THREE.CylinderGeometry(R * .84, R * .84, .03, 24), mat.well); dd.rotation.z = Math.PI / 2; dd.position.x = side * 1.02; spin.add(dd);
+      for (let i = 0; i < 5; i++) spoke(side * 1.1, i / 5 * Math.PI * 2, .05, R * .8, .03, .06, glow);
+      cap(side * 1.15, .06, mat.rim);
+    } else if (style === 'orbit') {
+      for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2, ball = new THREE.Mesh(new THREE.SphereGeometry(.05, 10, 8), glow); ball.position.set(side * 1.1, Math.cos(a) * R * .62, Math.sin(a) * R * .62); spin.add(ball); spoke(side, a + Math.PI / 2 * 0, .04, R * .6, .02, .03, mat.rim); }
+      for (const k of [.82, .4]) { const h = new THREE.Mesh(new THREE.TorusGeometry(R * k, .018, 8, 28), mat.rim); h.rotation.y = Math.PI / 2; h.position.x = side * 1.05; spin.add(h); }
+    } else if (style === 'lotus') {
+      for (let i = 0; i < 8; i++) { spoke(side * 1.05, i / 8 * Math.PI * 2, .05, R * .95, .02, .11, mat.rim, .35); spoke(side * 1.15, i / 8 * Math.PI * 2 + Math.PI / 8, .04, R * .62, .02, .07, glow, -.35); }
+      cap(side * 1.2, .05, mat.rim);
     } else if (style === 'blade' || style === 'star') {
       const n = style === 'blade' ? 3 : 5;
       for (let i = 0; i < n; i++) spoke(side * 1.1, i / n * Math.PI * 2 + (style === 'blade' ? .35 : 0), .04, R - .02, .025, style === 'blade' ? .1 : .06, style === 'star' ? glow : mat.rim, style === 'blade' ? .3 : 0);
@@ -217,6 +246,32 @@ export function buildCar(loadout, teamColor) {
       car.add(box(.05, .05, 1.25, mat.chrome, s * .775, .07, -.15));                             // shoulder line
       car.add(box(.2, .1, .34, mat.trim, s * .3, top(-.95) + .05, -.95));                         // engine scoops
     }
+  }
+  if (loadout.car === 'phantom') {
+    for (const s of [-1, 1]) { car.add(box(.05, .05, 1.5, mat.trim, s * .76, -.12, .15)); car.add(box(.3, .02, .5, accent, s * .5, top(1.5) + .01, 1.45)); }
+    car.add(box(1.5, .035, .5, mat.trim, 0, top(-1.5) + .02, -1.55));                               // stealth deck lid
+    car.add(box(.9, .03, .03, accent, 0, top(1.9) - .02, 1.92));                                     // single slit lamp
+  }
+  if (loadout.car === 'apex') {
+    car.add(box(1.8, .04, .3, mat.trim, 0, d.wing - .05, -1.62), box(1.7, .035, .5, paint, 0, -.2, nose + .02));
+    for (const s of [-1, 1]) { car.add(box(.04, .26, .6, mat.trim, s * .88, .02, 1.0)); car.add(box(.05, .1, .5, mat.chrome, s * .6, top(-1.0) + .04, -1.0)); }
+    car.add(box(.06, .28, .9, accent, 0, top(-1.1) + .14, -1.3));                                    // shark fin
+  }
+  if (loadout.car === 'reaper') {
+    car.add(box(.5, .14, .9, mat.trim, 0, top(1.1) + .07, 1.1));                                      // hood scoop
+    car.add(box(.38, .04, .6, mat.head, 0, top(1.1) + .16, 1.2));
+    for (const s of [-1, 1]) { car.add(new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 1.1, 10).rotateX(Math.PI / 2).translate(s * .78, -.2, -.15), mat.chrome)); car.add(new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .12, 10).rotateX(Math.PI / 2).translate(s * .78, -.2, -.74), mat.trim)); }
+    car.add(box(1.3, .05, .22, mat.trim, 0, top(-1.72) + .06, -1.76));                              // spoiler lip
+  }
+  if (loadout.car === 'tronic') {
+    for (let i = 0; i < 5; i++) car.add(box(1.42 - i * .02, .012, .012, accent, 0, -.2 + i * .12, nose - .02));
+    car.add(box(.05, .6, .05, accent, 0, d.cab[1][1] + .05, d.cab[1][0] + .12));
+    for (const s of [-1, 1]) { car.add(box(.012, .05, 2.3, accent, s * (d.w / 2 + .005), .06, -.1)); car.add(box(.012, .05, 2.3, accent, s * (d.w / 2 + .005), -.12, -.1)); }
+    car.add(box(1.2, .05, .06, mat.tail, 0, top(-1.7) - .02, -1.78));
+  }
+  if (loadout.car === 'aurora') {
+    for (const s of [-1, 1]) { car.add(box(.03, .07, 2.2, accent, s * .74, .1, -.1)); car.add(box(.03, .05, 2.2, accent, s * .74, -.1, -.1)); }
+    car.add(box(.8, .03, .03, accent, 0, top(1.88) - .02, 1.9), box(1.1, .03, .03, mat.tail, 0, top(-1.78), -1.79));
   }
   if (d.wing) {
     car.add(box(1.7, .06, .42, paint, 0, d.wing, -1.6), box(1.72, .03, .06, accent, 0, d.wing, -1.83));

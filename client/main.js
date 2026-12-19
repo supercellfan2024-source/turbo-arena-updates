@@ -1,8 +1,10 @@
 // UI manager, menus, lobby screens, HUD and the main loop.
-import { CARS, CAR_NAMES, PAINTS, WHEELS, BOOSTS, STADIUMS, STADIUM_NAMES, DECALS, GOAL_FX, DEFAULT_LOADOUT, cleanLoadout, QUICK_CHAT, SHOP_CARS, RULES, RULE_NAMES, RULE_HINTS } from '/shared/constants.js';
+import { CARS, CAR_NAMES, PAINTS, WHEELS, BOOSTS, STADIUMS, STADIUM_NAMES, DECALS, GOAL_FX, DEFAULT_LOADOUT, PROTOCOL, cleanLoadout, QUICK_CHAT, SHOP_CARS, RULES, RULE_NAMES, RULE_HINTS } from '/shared/constants.js';
 import { ITEMS, SLOTS, RARITY, byId, rotation } from '/shared/shop.js';
 import { View } from './render/view.js';
 import { initTouch } from './touch.js';
+import { bannerStyle } from './banners.js';
+import { TITLES, TITLE_BY_ID } from '/shared/titles.js';
 import { Input, DEFAULT_BINDS, LABELS } from './input.js';
 import { Audio_ } from './audio.js';
 import { Net } from './net.js';
@@ -66,7 +68,8 @@ const net = new Net(onMessage, up => { online = up; if (game?.online) status(up 
 function onMessage(m) {
   switch (m.t) {
     case 'auth': case 'me':
-      if (me && m.profile && m.profile.coins < me.coins - 0 && m.profile.owned?.length > me.owned?.length) audio.coin();
+      if (me && m.profile && m.profile.coins < me.coins - 0 && m.profile.owned?.length > me.owned?.length) { audio.coin(); audio.buy(); }
+      if (me && m.profile && m.profile.id === me.id) { const fresh = (m.profile.owned || []).filter(x => x.startsWith('title:') && !me.owned?.includes(x)); if (fresh.length && me.owned) { audio.unlock(); toast(`🏅 New title unlocked: <b>${esc(titleName(fresh[0].slice(6)))}</b>`); } }
       me = m.profile; if (m.avatars) meta = { avatars: m.avatars, regions: m.regions }; if (m.admin !== undefined) isAdmin = !!m.admin; loadout = cleanLoadout(me.loadout, me.owned); store.set('loadout', loadout);
       if (screen === 'auth') go('main'); else render(); break;
     case 'admin.data':
@@ -81,6 +84,7 @@ function onMessage(m) {
       if (['login', 'register'].includes(m.req)) { const e = $('#err'); if (e) e.textContent = m.text; } else toast(esc(m.text));
       break;
     case 'notice': toast(esc(m.text)); break;
+    case 'proto': if (m.v !== PROTOCOL) toast(m.v > PROTOCOL ? '⚠️ This server is newer than your game. Update the game (or the Android app) to play online without glitches.' : '⚠️ This server runs an older version than your game.', [], 15000); break;
     case 'friends': friends = m; if (screen === 'social' || screen === 'room') render(); break;
     case 'party': party = m; render(); break;
     case 'room': room = m.code ? m : null; if (room && !game) go('room'); else if (!room && screen === 'room') go('main'); else render(); break;
@@ -124,7 +128,7 @@ function startOnline(m) {
 }
 function startOffline({ size = 1, oppSize = size, level = 'normal', stadium, duration = 300, training = false, shooting = false, rules = 'soccer' }) {
   const pick = (kind, free, i) => { const all = [...free, ...ITEMS.filter(x => x.kind === kind).map(x => x.value)]; return all[(i * 5 + 2) % all.length]; };
-  const botLoad = i => ({ car: [...CARS, ...SHOP_CARS][(i * 3 + 2) % 8], paint: PAINTS[(i + 2) % PAINTS.length], wheels: pick('wheels', WHEELS, i), boost: pick('boost', BOOSTS, i), decal: pick('decal', DECALS, i), goal: pick('goal', GOAL_FX, i) });
+  const botLoad = i => ({ car: [...CARS, ...SHOP_CARS][(i * 3 + 2) % (CARS.length + SHOP_CARS.length)], paint: PAINTS[(i + 2) % PAINTS.length], wheels: pick('wheels', WHEELS, i), boost: pick('boost', BOOSTS, i), decal: pick('decal', DECALS, i), goal: pick('goal', GOAL_FX, i) });
   const players = [{ id: 'me', name: me?.username || 'You', team: 0, loadout }], bots = [];
   if (!training) {
     for (let i = 1; i < size; i++) bots.push({ id: `a${i}`, team: 0 });
@@ -234,6 +238,7 @@ function hud() {
   const m = game.match, car = m.car(game.you);
   $('#s0').textContent = m.score[0]; $('#s1').textContent = m.score[1];
   $('#clock').textContent = clockText(m);
+  if (!m.opts.training && !m.overtime && m.phase === 'play') { const sec = Math.ceil(m.time); if (sec <= 10 && sec > 0 && sec !== hud.last) { hud.last = sec; audio.tick(sec <= 5); } }
   const b = m.opts.training ? 100 : Math.round(car.boost);
   $('#boost').textContent = b; $('#gauge').style.setProperty('--v', b);
   $('#speed').style.opacity = Math.max(0, Math.min(1, (Math.hypot(car.v.x, car.v.y, car.v.z) - 24) / 10));
@@ -292,6 +297,8 @@ const has = (kind, value) => !!me?.owned?.includes(`${kind}:${value}`);
 // free options plus whatever the player bought, as selectable buttons
 const choices = (kind, free) => [...free, ...ITEMS.filter(i => i.kind === kind && has(kind, i.value)).map(i => i.value)]
   .map(v => btn(byId[`${kind}:${v}`]?.name || v, `set:${kind}:${v}`, loadout[kind] === v ? 'on' : '')).join('');
+const titleName = id => TITLE_BY_ID[id]?.name || '';
+const nameplate = p => `<div class="plate" style="${bannerStyle(p.loadout?.banner)}"><span class="av">${p.avatar}</span><div><b>${esc(p.username)}</b>${titleName(p.loadout?.title) ? `<div class="ttl">${esc(titleName(p.loadout.title))}</div>` : ''}</div></div>`;
 const coinTag = () => me ? `<span class="coins">🪙 ${me.coins}</span>` : '';
 
 const screens = {
@@ -299,9 +306,9 @@ const screens = {
     const rot = rotation();
     const card = id => {
       const i = byId[id], mine = has(i.kind, i.value), equipped = loadout[i.kind] === i.value;
-      return `<div class="item" style="border-color:${RARITY[i.rarity]}"><div class="mute">${SLOTS[i.kind]} · <span style="color:${RARITY[i.rarity]}">${i.rarity}</span></div><b>${i.name}</b><div class="row">
+      return `<div class="item" style="border-color:${RARITY[i.rarity]}"><div class="mute">${SLOTS[i.kind]} · <span style="color:${RARITY[i.rarity]}">${i.rarity}</span></div><b>${i.name}</b>${i.kind === 'banner' ? `<div class="bn" style="${bannerStyle(i.value)}"></div>` : ''}<div class="row">
         ${mine ? (equipped ? '<span class="mute">Equipped</span>' : btn('Equip', `set:${i.kind}:${i.value}`, 'small primary')) : btn(`🪙 ${i.price}`, `buy:${i.id}`, 'small primary', me && me.coins >= i.price ? '' : 'disabled')}
-        ${btn('Preview', `preview:${i.id}`, 'small')}</div></div>`;
+        ${i.kind === 'banner' ? '' : btn('Preview', `preview:${i.id}`, 'small')}</div></div>`;
     };
     return `<div class="panel">${back()}<div class="row spread"><h2>Item shop</h2>${coinTag()}</div>
       <p class="mute">New selection in <span id="shoptime"></span>. Cosmetic only, no real money. Earn coins in online matches (casual and ranked pay the most) and from the daily login bonus.</p>
@@ -369,6 +376,8 @@ const screens = {
     <h3>Wheels</h3><div class="row">${choices('wheels', WHEELS)}</div>
     <h3>Boost</h3><div class="row">${choices('boost', BOOSTS)}</div>
     <h3>Goal explosion</h3><div class="row">${choices('goal', GOAL_FX)}</div>
+    <h3>Banner</h3><div class="row">${choices('banner', ['plain'])}</div>
+    <h3>Title</h3>${me ? `<div class="row">${btn('None', 'set:title:none', loadout.title === 'none' ? 'on small' : 'small')}${TITLES.map(t => has('title', t.id) ? btn(t.name, `set:title:${t.id}`, loadout.title === t.id ? 'on small' : 'small') : `<span class="locked" title="${esc(t.desc)}">🔒 ${t.name}<small>${esc(t.desc)}</small></span>`).join('')}</div>` : needLogin()}
     <p class="mute">More in the ${btn('Shop', 'go:shop', 'small')}</p>
     ${me ? `<h3>Avatar</h3><div class="row">${meta.avatars.map(a => btn(a, `avatar:${a}`, me.avatar === a ? 'on small' : 'small')).join('')}</div>` : ''}
     ${btn('← Choose vehicle', 'go:garage')}</div>`,
@@ -427,7 +436,7 @@ const screens = {
 
   profile: () => {
     const p = profile; if (!p) return `<div class="panel">${back()}Loading…</div>`;
-    return `<div class="panel">${back()}<h2>${p.avatar} ${esc(p.username)}</h2><p>${p.rank} · ${p.mmr} MMR · ${p.region}${p.position ? ` · global #${p.position}` : ''}</p>
+    return `<div class="panel">${back()}${nameplate(p)}<p>${p.rank} · ${p.mmr} MMR · ${p.region}${p.position ? ` · global #${p.position}` : ''}</p>
     <table><tr><th>Wins</th><th>Losses</th><th>Goals</th><th>Assists</th><th>Saves</th><th>MVPs</th><th>Playtime</th></tr>
     <tr><td>${p.wins}</td><td>${p.losses}</td><td>${p.goals}</td><td>${p.assists}</td><td>${p.saves}</td><td>${p.mvps}</td><td>${(p.playtime / 3600) | 0}h ${((p.playtime % 3600) / 60) | 0}m</td></tr></table>
     ${p.rewards.length ? `<h3>Season rewards</h3><p>${p.rewards.map(r => '🏆 ' + r.title).join('<br>')}</p>` : ''}
@@ -440,7 +449,7 @@ const screens = {
       const title = r.winner === null ? 'DRAW' : r.winner === team ? 'VICTORY' : 'DEFEAT';
       const delta = r.deltas?.[game.you];
       return `<div class="panel center"><h2 style="font-size:52px;color:${r.winner === team ? '#22e8ff' : '#ff6b81'}">${title}</h2><p><b>${r.score[0]} – ${r.score[1]}</b>${delta !== undefined ? ` · ${delta >= 0 ? '+' : ''}${delta} MMR` : ''}${r.coins?.[game.you] ? ` · <span class="coins">+${r.coins[game.you]} 🪙</span>` : ''}</p>
-      <table><tr><th>Player</th><th>Goals</th><th>Assists</th><th>Saves</th><th>Shots</th><th>Score</th></tr>${game.players.map(p => { const s = r.stats[p.id]; return `<tr class="${p.id === game.you ? 'me' : ''}"><td style="color:${p.team ? '#ff9a3d' : '#4aa8ff'}">${r.mvp === p.id ? '⭐ ' : ''}${esc(p.name)}</td><td>${s.goals}</td><td>${s.assists}</td><td>${s.saves}</td><td>${s.shots}</td><td>${s.score}</td></tr>`; }).join('')}</table>
+      <table><tr><th>Player</th><th>Goals</th><th>Assists</th><th>Saves</th><th>Shots</th><th>Score</th></tr>${game.players.map(p => { const s = r.stats[p.id]; return `<tr class="${p.id === game.you ? 'me' : ''}"><td style="color:${p.team ? '#ff9a3d' : '#4aa8ff'}">${r.mvp === p.id ? '⭐ ' : ''}${esc(p.name)}${titleName(p.loadout?.title) ? ` <small class="mute">${esc(titleName(p.loadout.title))}</small>` : ''}</td><td>${s.goals}</td><td>${s.assists}</td><td>${s.saves}</td><td>${s.shots}</td><td>${s.score}</td></tr>`; }).join('')}</table>
       <div class="row">${game.online ? '' : btn('Rematch', 'restart', 'primary')}${btn(room ? 'Back to room' : 'Main menu', 'quit')}</div></div>`;
     }
     if (!game?.paused) return '';
@@ -509,7 +518,7 @@ const actions = {
   customMatch: () => startOffline({ size: +val('c1'), oppSize: +val('c2'), level: val('c3'), stadium: val('c4'), duration: +val('c5'), rules: val('c6') }),
   free: () => startOffline({ training: true, stadium: val('tst'), rules: val('trules') }),
   shoot: () => startOffline({ training: true, shooting: true, stadium: val('tst') }),
-  set: (k, v) => { preview = null; loadout = cleanLoadout({ ...loadout, [k]: v }, me?.owned); store.set('loadout', loadout); if (me) net.send({ t: 'profile.set', loadout }); render(); },
+  set: (k, v) => { audio.equip(); preview = null; loadout = cleanLoadout({ ...loadout, [k]: v }, me?.owned); store.set('loadout', loadout); if (me) net.send({ t: 'profile.set', loadout }); render(); },
   buy: (kind, value) => net.send({ t: 'shop.buy', item: `${kind}:${value}` }),
   preview: (kind, value) => { preview = { ...loadout, [kind]: value }; render(); if (kind === 'goal') view.garageGoal(value, true); else view.garageFxStyle = null; },
   avatar: a => net.send({ t: 'profile.set', avatar: a }),

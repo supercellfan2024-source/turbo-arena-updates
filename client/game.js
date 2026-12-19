@@ -120,7 +120,7 @@ export class Game {
       if (e.type === 'countdown') this.audio.count(3);
       if (e.type === 'shot' && e.id !== this.you) this.audio.shot();
       if (e.type === 'go') this.audio.go();
-      if (e.type === 'touch') { this.audio.hit(e.speed); this.view.impact(this.world.ball.p, e.speed); }
+      if (e.type === 'touch') { this.audio.hitAt(e.speed, this.world.ball.p, this.world.cars.find(c => c.id === this.you)); this.view.impact(this.world.ball.p, e.speed); }
       if (e.type === 'goal') {
         const style = this.players.find(p => p.id === e.scorer)?.loadout.goal;
         this.audio.goal(style); this.view.goalEffect(e.at, e.team, style);
