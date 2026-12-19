@@ -42,7 +42,7 @@ function stepCar(c, inp, dt, opts) {
 
   addTo(c.v, V(0, -GRAVITY, 0), dt);
   // progressive steering: ramps in quickly, centres even faster
-  const want = inp.s || 0, rate = (Math.abs(want) < Math.abs(c.steer) || want * c.steer < 0 ? 12 : 6) * dt;
+  const want = inp.s || 0, rate = (Math.abs(want) < Math.abs(c.steer) || want * c.steer < 0 ? 12 : 4.5) * dt;
   c.steer += clamp(want - c.steer, -rate, rate);
 
   if (c.ground) {
@@ -81,9 +81,9 @@ function stepCar(c, inp, dt, opts) {
 
     // steering: tight at low speed, stable at high speed; powerslide turns much harder
     const k = clamp(Math.abs(vf) / CAR.maxSpeed, 0, 1);
-    const turn = Math.min(Math.abs(vf) / 6, 1) * lerp(3.3, 2.5, k) * (inp.d ? 1.65 : 1);
+    const turn = Math.min(Math.abs(vf) / 6, 1) * lerp(3.0, 1.55, Math.pow(k, .65)) * (inp.d ? 1.55 : 1);
     const yaw = -c.steer * turn * (vf >= -0.5 ? 1 : -1);
-    const wYaw = lerp(dot(c.w, n), yaw, 1 - Math.exp(-(inp.d ? 9 : 18) * dt));
+    const wYaw = lerp(dot(c.w, n), yaw, 1 - Math.exp(-(inp.d ? 8 : 12) * dt));
     c.w = mul(n, wYaw);
 
     if (jumpPressed) {
