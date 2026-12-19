@@ -2,7 +2,7 @@
 import { CARS, CAR_NAMES, PAINTS, WHEELS, BOOSTS, STADIUMS, STADIUM_NAMES, DECALS, GOAL_FX, DEFAULT_LOADOUT, PROTOCOL, cleanLoadout, QUICK_CHAT, SHOP_CARS, RULES, RULE_NAMES, RULE_HINTS } from '/shared/constants.js';
 import { ITEMS, SLOTS, RARITY, byId, rotation } from '/shared/shop.js';
 import { View } from './render/view.js';
-import { initTouch } from './touch.js';
+import { initTouch, isTouch } from './touch.js';
 import { bannerStyle } from './banners.js';
 import { TITLES, TITLE_BY_ID } from '/shared/titles.js';
 import { Input, DEFAULT_BINDS, LABELS } from './input.js';
@@ -18,7 +18,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('turbo.' + k, JSON.stringify(v)); } catch {} },
 };
 
-const settings = { v: 2, volume: .8, music: .6, sfx: .9, quality: 'high', motionBlur: false, camDistance: 11, camHeight: 4.1, camFov: 68, fullscreen: false, ...store.get('settings', {}) };
+const settings = { v: 2, volume: .8, music: .6, sfx: .9, quality: isTouch() ? 'low' : 'high', autoRes: isTouch(), shake: true, names: true, touchOpacity: 1, lefty: false, haptics: true, motionBlur: false, camDistance: 11, camHeight: 4.1, camFov: 68, fullscreen: false, ...store.get('settings', {}) };
 if (settings.camDistance < 10) settings.camDistance = 11; // bigger field, wider camera
 settings.binds = { ...DEFAULT_BINDS, ...settings.binds };
 settings.lang ??= navigator.language?.startsWith('es') ? 'es' : 'en';
@@ -26,7 +26,7 @@ settings.showFps ??= false;
 settings.showChat ??= true;
 let shownQuality = settings.quality;
 const saveSettings = () => {
-  store.set('settings', settings); view.applySettings(); audio.applySettings(); setLanguage(settings.lang);
+  store.set('settings', settings); applyTouch(); view.applySettings(); audio.applySettings(); setLanguage(settings.lang);
   if (settings.quality !== shownQuality) { shownQuality = settings.quality; if (game) game.reloadVisuals(); else view.clear(); }
   $('#fps').hidden = !settings.showFps;
 };
@@ -42,8 +42,9 @@ addEventListener('fullscreenchange', () => {
 
 const view = new View($('#game'), settings);
 const audio = new Audio_(settings);
+function applyTouch() { const t = document.getElementById('touch'); if (!t) return; t.style.setProperty('--to', settings.touchOpacity); t.classList.toggle('lefty', !!settings.lefty); }
 const input = new Input(settings, onPress);
-initTouch(input, a => onPress(a));
+initTouch(input, a => onPress(a), settings); applyTouch();
 
 let loadout = cleanLoadout(store.get('loadout', DEFAULT_LOADOUT));
 let isAdmin = false, adminData = null, adminUnlocked = false;
@@ -69,6 +70,7 @@ function onMessage(m) {
   switch (m.t) {
     case 'auth': case 'me':
       if (me && m.profile && m.profile.coins < me.coins - 0 && m.profile.owned?.length > me.owned?.length) { audio.coin(); audio.buy(); }
+      if (me?.challenges && m.profile?.challenges && m.profile.id === me.id) { const was = me.challenges.filter(c => c.done).length, now = m.profile.challenges.filter(c => c.done).length; if (now > was && now - was < 4 && me.challenges[0]?.id === m.profile.challenges[0]?.id) { audio.unlock(); toast(`🎯 Daily challenge complete! +${m.profile.challenges.filter(c => c.done).reduce((a, c) => a + c.reward, 0) - me.challenges.filter(c => c.done).reduce((a, c) => a + c.reward, 0)} coins`); } }
       if (me && m.profile && m.profile.id === me.id) { const fresh = (m.profile.owned || []).filter(x => x.startsWith('title:') && !me.owned?.includes(x)); if (fresh.length && me.owned) { audio.unlock(); toast(`🏅 New title unlocked: <b>${esc(titleName(fresh[0].slice(6)))}</b>`); } }
       me = m.profile; if (m.avatars) meta = { avatars: m.avatars, regions: m.regions }; if (m.admin !== undefined) isAdmin = !!m.admin; loadout = cleanLoadout(me.loadout, me.owned); store.set('loadout', loadout);
       if (screen === 'auth') go('main'); else render(); break;
@@ -402,6 +404,12 @@ const screens = {
     <div class="row spread">Language<select data-set="lang"><option value="es" ${settings.lang === 'es' ? 'selected' : ''}>Español</option><option value="en" ${settings.lang === 'en' ? 'selected' : ''}>English</option></select></div>
     <div class="row spread">Graphics<select data-set="quality">${opts(['low', 'medium', 'high', 'ultra'], settings.quality)}</select></div>
     <div class="row spread">Screen${btn(document.fullscreenElement ? 'Exit fullscreen' : 'Enter fullscreen', 'fullscreen', 'small')}</div>
+    ${isTouch() ? `<div class="row spread">Touch controls opacity<input type="range" min="0.25" max="1" step="0.05" value="${settings.touchOpacity}" data-set="touchOpacity"></div>
+    <div class="row spread">Left-handed layout<input type="checkbox" data-set="lefty" ${settings.lefty ? 'checked' : ''}></div>
+    <div class="row spread">Vibration<input type="checkbox" data-set="haptics" ${settings.haptics ? 'checked' : ''}></div>` : ''}
+    <div class="row spread">Auto resolution (keeps FPS up on weak devices)<input type="checkbox" data-set="autoRes" ${settings.autoRes ? 'checked' : ''}></div>
+    <div class="row spread">Screen shake<input type="checkbox" data-set="shake" ${settings.shake !== false ? 'checked' : ''}></div>
+    <div class="row spread">Player name tags<input type="checkbox" data-set="names" ${settings.names !== false ? 'checked' : ''}></div>
     <div class="row spread">Show chat<input type="checkbox" data-set="showChat" ${settings.showChat ? 'checked' : ''}></div>
     <div class="row spread">Show FPS<input type="checkbox" data-set="showFps" ${settings.showFps ? 'checked' : ''}></div>
     <div class="row spread">Motion blur<input type="checkbox" data-set="motionBlur" ${settings.motionBlur ? 'checked' : ''}></div>
@@ -436,7 +444,7 @@ const screens = {
 
   profile: () => {
     const p = profile; if (!p) return `<div class="panel">${back()}Loading…</div>`;
-    return `<div class="panel">${back()}${nameplate(p)}<p>${p.rank} · ${p.mmr} MMR · ${p.region}${p.position ? ` · global #${p.position}` : ''}</p>
+    return `<div class="panel">${back()}${nameplate(p)}${p.challenges ? `<h3>Daily challenges</h3>${p.challenges.map(c => `<div class="chal ${c.done ? 'done' : ''}"><span>${c.done ? '✅' : '🎯'} ${esc(c.text)}</span><span class="bar"><i style="width:${Math.round(c.progress / c.target * 100)}%"></i></span><small>${c.progress}/${c.target} · 🪙${c.reward}</small></div>`).join('')}` : ''}<p>${p.rank} · ${p.mmr} MMR · ${p.region}${p.position ? ` · global #${p.position}` : ''}</p>
     <table><tr><th>Wins</th><th>Losses</th><th>Goals</th><th>Assists</th><th>Saves</th><th>MVPs</th><th>Playtime</th></tr>
     <tr><td>${p.wins}</td><td>${p.losses}</td><td>${p.goals}</td><td>${p.assists}</td><td>${p.saves}</td><td>${p.mvps}</td><td>${(p.playtime / 3600) | 0}h ${((p.playtime % 3600) / 60) | 0}m</td></tr></table>
     ${p.rewards.length ? `<h3>Season rewards</h3><p>${p.rewards.map(r => '🏆 ' + r.title).join('<br>')}</p>` : ''}
@@ -555,7 +563,7 @@ let last = performance.now(), frames = 0, fpsFrom = performance.now();
 function loop(now) {
   frames++;
   if (now - fpsFrom >= 500) { if (settings.showFps) $('#fps').textContent = `${Math.round(frames * 1000 / (now - fpsFrom))} FPS`; frames = 0; fpsFrom = now; }
-  const dt = Math.min(.25, (now - last) / 1000); last = now;
+  const dt = Math.min(.25, (now - last) / 1000); view.adapt(now - last); last = now;
   input.poll();
   if (game) { game.frame(dt); hud(); }
   else {

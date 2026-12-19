@@ -123,12 +123,12 @@ export class Game {
       if (e.type === 'touch') { this.audio.hitAt(e.speed, this.world.ball.p, this.world.cars.find(c => c.id === this.you)); this.view.impact(this.world.ball.p, e.speed); }
       if (e.type === 'goal') {
         const style = this.players.find(p => p.id === e.scorer)?.loadout.goal;
-        this.audio.goal(style); this.view.goalEffect(e.at, e.team, style);
+        this.audio.goal(style); this.buzz([60, 40, 160]); this.view.goalEffect(e.at, e.team, style);
         if (!this.match.opts.training && this.tape.length > 60) this.replay = { frames: this.tape.slice(), t: -1.6, at: e.at, team: e.team, style, scorer: e.scorer };
       }
       if (e.type === 'countdown') { this.tape = []; this.replay = null; }
       if (e.type === 'save') this.audio.save();
-      if (e.type === 'demo') { this.audio.demo(); this.view.demoEffect(e.at); }
+      if (e.type === 'demo') { if (e.id === this.you || e.by === this.you) this.buzz(220); this.audio.demo(); this.view.demoEffect(e.at); }
       if (e.type === 'end') this.done = true;
       this.onEvent(e);
     }
@@ -178,5 +178,6 @@ export class Game {
     else if (this.match.opts.shooting) this.match.launchShot();
     else this.match.resetBall();
   }
+  buzz(p) { if (this.input?.settings?.haptics !== false) navigator.vibrate?.(p); }
   destroy() { this.audio.stopMatch(); this.view.clear(); }
 }
