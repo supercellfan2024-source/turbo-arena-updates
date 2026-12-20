@@ -1,4 +1,5 @@
 // Thin WebSocket client with automatic reconnect and session resume.
+import { PROTOCOL } from '/shared/constants.js';
 export class Net {
   constructor(onMessage, onState, defaultServer = '') {
     this.defaultServer = defaultServer;
@@ -34,6 +35,7 @@ export class Net {
     let ws; try { ws = this.ws = new WebSocket(Net.wsUrl(this.server)); } catch { this.onState(false); return setTimeout(() => this.connect(), 3000); }
     ws.onopen = () => {
       this.onState(true);
+      this.send({ t: 'hello', v: PROTOCOL });
       if (this.token && !this.kicked) this.send({ t: 'resume', token: this.token });
     };
     ws.onclose = () => { this.onState(false); if (!this.kicked && this.ws === ws) setTimeout(() => this.connect(), 1500); };

@@ -53,4 +53,4 @@ export const HOOP = { y: 10, r: 6, tube: .45, z: ARENA.halfL - 12, boardW: 8, bo
 export const NET = { h: 7, t: .5 };
 
 // Bump when physics or the match protocol change in a way old clients cannot follow (PC and Android must agree).
-export const PROTOCOL = 2;
+export const PROTOCOL = 3; // 3: clients announce themselves ('hello'); older ones get plain cars for other players
