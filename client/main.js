@@ -114,11 +114,10 @@ function onMessage(m) {
       if (me && m.profile.id === me.id) me = m.profile;
       if (screen === 'profile' || screen === 'main') render(); break;
     case 'match.start':
-      if (m.resumed && leftIntent) { net.send({ t: 'match.leave' }); break; } // you walked out on purpose; never drag you back in
-      leftIntent = false; startOnline(m); break;
+      if (m.resumed && Date.now() - leftIntent < 20000) { net.send({ t: 'match.leave' }); break; } // you walked out on purpose; never drag you back in
+      leftIntent = 0; startedAt = Date.now(); startOnline(m); break;
     case 'match.none': // the server has no match for this account (it ended, or the server restarted)
-      leftIntent = false;
-      if (game?.online && !lastResult) { toast('That match no longer exists'); endGame(); go(room ? 'room' : 'main'); }
+      if (game?.online && !lastResult && Date.now() - startedAt > 10000) { toast('That match no longer exists'); endGame(); go(room ? 'room' : 'main'); }
       break;
     case 's': if (game?.online) game.snapshot(m); break;
     case 'match.events': if (game?.online) { if (m.stats) game.match.stats = m.stats; game.events(m.events); } break;
@@ -163,9 +162,9 @@ function endGame() {
   closeSay(); game.destroy(); game = null; input.playing = false; $('#hud').hidden = true; $('#speed').style.opacity = 0;
   audio.playMusic('menu');
 }
-let leftIntent = false;
+let leftIntent = 0, startedAt = 0; // timestamps (ms)
 function leaveMatch() {
-  if (game?.online) { leftIntent = true; net.send({ t: 'match.leave' }); }
+  if (game?.online) { leftIntent = Date.now(); net.send({ t: 'match.leave' }); }
   endGame(); go(room ? 'room' : 'main');
 }
 function onPress(action) {
