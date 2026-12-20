@@ -6,7 +6,7 @@ import WebSocket from 'ws';
 import { startServer } from '../server/index.js';
 import { Match, applySnapshot } from '../shared/match.js';
 import { Bot } from '../shared/bots.js';
-import { CAR } from '../shared/constants.js';
+import { CAR, DEFAULT_LOADOUT } from '../shared/constants.js';
 
 const remote = process.env.SERVER;
 const server = remote ? null : await startServer({ port: 0, dbFile: ':memory:', quiet: true, graceMs: 2500, countEmptyMs: 1500 });
@@ -223,6 +223,15 @@ if (server) {
   G.ws.close(); await sleep(200);
   const G2 = new Client('gina2'); G2.name = G.name; await G2.open(); G2.send({ t: 'login', username: G.name, password: 'correct horse 9' }); await G2.wait('auth'); await G2.wait('match.none');
   ok('2x. reconnecting with no live match answers match.none (client leaves the dead match)');
+}
+{ // an old client (no 'hello') must get plain cars for the others, a new one the real loadouts
+  const old = await new Client('olga').register(), nu = await new Client('nico').register();
+  nu.send({ t: 'hello', v: 3 });
+  nu.send({ t: 'queue.join', playlist: 'casual', size: 1 }); old.send({ t: 'queue.join', playlist: 'casual', size: 1 });
+  const mo = await old.wait('match.start'), mn = await nu.wait('match.start');
+  assert(mo.players.filter(p => p.id !== mo.you).every(p => JSON.stringify(p.loadout) === JSON.stringify(DEFAULT_LOADOUT)));
+  assert(mn.players.every(p => p.loadout));
+  ok('2y. legacy clients only receive plain cars for other players');
 }
 clearInterval(driver);
 A.ws.close(); await server?.close();

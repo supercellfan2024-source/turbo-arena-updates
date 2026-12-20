@@ -7,7 +7,7 @@ import { AfterimagePass } from 'three/addons/postprocessing/AfterimagePass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { BALL, CAR, TEAM_COLORS } from '/shared/constants.js';
+import { BALL, CAR, TEAM_COLORS, DEFAULT_LOADOUT } from '/shared/constants.js';
 import { PADS, sdf, normal } from '/shared/arena.js';
 import { TITLE_BY_ID } from '/shared/titles.js';
 import { GOALFX } from './goalfx.js';
@@ -192,7 +192,7 @@ export class View {
   }
 
   addCar(id, loadout, team, name) {
-    const mesh = buildCar(loadout, TEAM_COLORS[team]);
+    let mesh; try { mesh = buildCar(loadout, TEAM_COLORS[team]); } catch (e) { console.warn('car build failed, using default', e); mesh = buildCar({ ...DEFAULT_LOADOUT }, TEAM_COLORS[team]); }
     const style = BOOST_STYLES[loadout.boost] ? loadout.boost : 'plasma';
     mesh.userData.boost = style; mesh.userData.goal = loadout.goal;
     mesh.userData.flames = flames(style); mesh.add(mesh.userData.flames);

@@ -1,4 +1,4 @@
-import { PROTOCOL } from '../shared/constants.js';
+import { PROTOCOL, DEFAULT_LOADOUT } from '../shared/constants.js';
 // Turbo Arena dedicated server: static client, WebSocket gateway, health check.
 import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
@@ -39,7 +39,9 @@ export async function startServer({ port = 3000, dbFile = join(ROOT, 'data', 'tu
   const authLimits = new Map();   // ip -> limiter
 
   const send = (userId, msg, droppable = false) => {
-    const ws = conns.get(userId)?.ws;
+    const c = conns.get(userId), ws = c?.ws;
+    // Old game builds crash drawing cars/items they don't know and then sit in the menu: show them plain cars for everyone else.
+    if (msg.t === 'match.start' && (c?.proto || 0) < 3) msg = { ...msg, players: msg.players.map(p => p.id === msg.you ? p : { ...p, loadout: { ...DEFAULT_LOADOUT } }) };
     if (ws?.readyState !== 1 || droppable && ws.bufferedAmount > 64 * 1024) return;
     ws.send(JSON.stringify(msg));
   };
@@ -168,6 +170,7 @@ export async function startServer({ port = 3000, dbFile = join(ROOT, 'data', 'tu
       let m;
       try { m = JSON.parse(raw); } catch { return ws.close(1003); }
       if (!m || typeof m.t !== 'string') return;
+      if (m.t === 'hello') { conn.proto = Number(m.v) || 0; return; }
       if (m.t === 'ping') return conn.general() && ws.send(JSON.stringify({ t: 'pong', c: m.c }));
       if (!(m.t === 'in' ? conn.inputs() : conn.general())) {
         if (++conn.strikes > 300) ws.close(1008, 'rate limit');
