@@ -63,6 +63,16 @@ function toast(html, actions = [], ms = 4500) {
   $('#toasts').append(d); setTimeout(() => d.remove(), actions.length ? 45000 : ms);
 }
 
+/* ---------------- Android self-update check ---------------- */
+// The APK can't replace itself silently (Android needs a tap), so the app checks the public feed and offers the download.
+if (window.Capacitor?.isNativePlatform?.()) (async () => {
+  try {
+    const mine = (await fetch('/version.json').then(r => r.json())).version;
+    const feed = await fetch('https://raw.githubusercontent.com/supercellfan2024-source/turbo-arena-updates/main/update.json', { cache: 'no-store' }).then(r => r.json());
+    if (feed.version > mine) toast(`📲 Turbo Arena v${feed.version} is out (you have v${mine}).`, [['Download', () => { location.href = 'https://github.com/supercellfan2024-source/turbo-arena-updates/releases/download/android-latest/TurboArena.apk'; }]]);
+  } catch {}
+})();
+
 /* ---------------- network ---------------- */
 const serverCfg = await fetch('/server.json', { cache: 'no-store' }).then(r => r.json()).catch(() => ({}));
 const net = new Net(onMessage, up => { online = up; if (game?.online) status(up ? '' : 'Connection lost — reconnecting…'); else render(); }, serverCfg.url || '');
