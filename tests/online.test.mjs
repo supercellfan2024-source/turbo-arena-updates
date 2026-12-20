@@ -217,6 +217,13 @@ if (server) {
   assert(row.hash.length === 128 && !JSON.stringify(server.db.all('SELECT * FROM users')).includes('correct horse'));
   ok('passwords stored only as salted scrypt hashes');
 }
+{ // an account with no live match is told so on (re)connect, so a client never sits in a dead match
+  const G = await new Client('gina').register();
+  await G.wait('match.none');
+  G.ws.close(); await sleep(200);
+  const G2 = new Client('gina2'); G2.name = G.name; await G2.open(); G2.send({ t: 'login', username: G.name, password: 'correct horse 9' }); await G2.wait('auth'); await G2.wait('match.none');
+  ok('2x. reconnecting with no live match answers match.none (client leaves the dead match)');
+}
 clearInterval(driver);
 A.ws.close(); await server?.close();
 console.log('\nALL ONLINE TESTS PASSED');

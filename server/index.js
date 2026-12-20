@@ -109,7 +109,7 @@ export async function startServer({ port = 3000, dbFile = join(ROOT, 'data', 'tu
     conn.ws.send(JSON.stringify({ ...me(id), t: 'auth', token }));
     if (bonus) send(id, { t: 'notice', text: `Daily bonus: +${bonus} coins` });
     lobby.onConnect(id);
-    matches.reconnect(id);
+    if (!matches.reconnect(id)) send(id, { t: 'match.none' });
   }
   function signOut(conn) {
     const id = conn.userId;
