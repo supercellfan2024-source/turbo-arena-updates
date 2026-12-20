@@ -57,6 +57,7 @@ export async function startServer({ port = 3000, dbFile = join(ROOT, 'data', 'tu
   const server = http.createServer(async (req, res) => {
     try {
       const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+      if (path === '/version.json') { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(readFileSync(join(ROOT, 'version.json'))); }
       if (path === '/health') {
         db.get('SELECT 1');
         res.writeHead(200, { 'content-type': 'application/json' });

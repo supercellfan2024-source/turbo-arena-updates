@@ -63,14 +63,16 @@ function toast(html, actions = [], ms = 4500) {
   $('#toasts').append(d); setTimeout(() => d.remove(), actions.length ? 45000 : ms);
 }
 
-/* ---------------- Android self-update check ---------------- */
-// The APK can't replace itself silently (Android needs a tap), so the app checks the public feed and offers the download.
-if (window.Capacitor?.isNativePlatform?.()) (async () => {
+/* ---------------- Android over-the-air updates ---------------- */
+// The APK is a shell: newer game files are downloaded into the phone's cache and served by sw.js, no reinstall needed.
+const native = !!window.Capacitor?.isNativePlatform?.() || new URLSearchParams(location.search).has('ota');
+if (native && 'serviceWorker' in navigator) (async () => {
   try {
-    const mine = (await fetch('/version.json').then(r => r.json())).version;
-    const feed = await fetch('https://raw.githubusercontent.com/supercellfan2024-source/turbo-arena-updates/main/update.json', { cache: 'no-store' }).then(r => r.json());
-    if (feed.version > mine) toast(`📲 Turbo Arena v${feed.version} is out (you have v${mine}).`, [['Download', () => { location.href = 'https://github.com/supercellfan2024-source/turbo-arena-updates/releases/download/android-latest/TurboArena.apk'; }]]);
-  } catch {}
+    await navigator.serviceWorker.register('/sw.js');
+    const { checkOta } = await import('/ota.js');
+    const v = await checkOta();
+    if (v) toast(`📲 Turbo Arena updated to v${v}.`, [['Restart now', () => location.reload()]]);
+  } catch (e) { console.warn('OTA', e); }
 })();
 
 /* ---------------- network ---------------- */
@@ -418,6 +420,7 @@ const screens = {
     ${isTouch() ? `<div class="row spread">Touch controls opacity<input type="range" min="0.25" max="1" step="0.05" value="${settings.touchOpacity}" data-set="touchOpacity"></div>
     <div class="row spread">Left-handed layout<input type="checkbox" data-set="lefty" ${settings.lefty ? 'checked' : ''}></div>
     <div class="row spread">Vibration<input type="checkbox" data-set="haptics" ${settings.haptics ? 'checked' : ''}></div>` : ''}
+    ${native ? `<div class="row spread">Downloaded game update ${btn('Reset to APK version', 'otareset', 'small')}</div>` : ''}
     <div class="row spread">Auto resolution (keeps FPS up on weak devices)<input type="checkbox" data-set="autoRes" ${settings.autoRes ? 'checked' : ''}></div>
     <div class="row spread">Screen shake<input type="checkbox" data-set="shake" ${settings.shake !== false ? 'checked' : ''}></div>
     <div class="row spread">Player name tags<input type="checkbox" data-set="names" ${settings.names !== false ? 'checked' : ''}></div>
@@ -501,6 +504,7 @@ const actions = {
   exit: () => { window.close(); toast('Close this tab to exit the game.'); },
   auth: kind => net.send({ t: kind, username: val('user'), password: val('pass'), region: val('region') }),
   logout: () => net.send({ t: 'logout' }),
+  otareset: async () => { const { resetOta } = await import('/ota.js'); await resetOta(); toast('App files reset — restarting…'); setTimeout(() => location.reload(), 800); },
   adm: (k, v) => {
     const user = val('a-user');
     if (k === 'unlock') { net.send({ t: 'admin.unlock', password: val('apass') }); const p = $('#apass'); if (p) p.value = ''; return; }
