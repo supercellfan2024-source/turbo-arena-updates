@@ -30,7 +30,7 @@ export class Audio_ {
   applySettings() {
     if (!this.ctx) return;
     const s = this.settings;
-    this.master.gain.value = s.volume; this.music.gain.value = s.music * .45; this.sfx.gain.value = s.sfx; this.voice.gain.value = s.sfx;
+    this.master.gain.value = s.volume; this.music.gain.value = this.ducked ? 0 : s.music * .45; this.sfx.gain.value = s.sfx; this.voice.gain.value = s.sfx;
   }
   playMusic(name) { this.pending = name; if (this.track !== name) { this.track = name; this.step = 0; } }
 
@@ -68,6 +68,7 @@ export class Audio_ {
     g.connect(this.voice); o.start(t); o.stop(t + dur + .05);
   }
 
+  duck(on) { this.ducked = !!on; if (this.music) this.music.gain.value = on ? 0 : this.settings.music * .45; } // radio playing: silence the built-in music
   // ---------- music ----------
   // menu: slow dreamy synthwave. match: driving four-on-the-floor. overtime: faster and tenser.
   schedule() {

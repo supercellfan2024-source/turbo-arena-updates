@@ -24,7 +24,7 @@ export class Input {
     addEventListener('mousedown', e => {
       const code = 'Mouse' + e.button;
       if (this.capturing) { e.preventDefault(); const f = this.capturing; this.capturing = null; return f(code); }
-      if (!this.playing || e.target.closest?.('button, input, a, select')) return;
+      if (!this.playing || e.target.closest?.('button, input, a, select, #radio')) return;
       e.preventDefault();
       for (const [a, keys] of Object.entries(this.settings.binds)) if (keys.includes(code)) this.onPress(a);
       if (this.settings.binds.jump.includes(code)) this.taps = Math.min(2, this.taps + 1);
