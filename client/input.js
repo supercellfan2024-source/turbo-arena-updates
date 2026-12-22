@@ -14,6 +14,7 @@ export class Input {
     addEventListener('keydown', e => {
       if (this.capturing) { e.preventDefault(); const f = this.capturing; this.capturing = null; return f(e.code); }
       if (e.target.tagName === 'INPUT' && e.code !== 'Escape') return;
+      if (e.target.tagName === 'BUTTON' && e.target.closest?.('#radio')) e.target.blur(); // a focused radio button must not eat Space/Enter
       if (this.playing) e.preventDefault();
       if (!e.repeat) for (const [a, keys] of Object.entries(this.settings.binds)) if (keys.includes(e.code.replace(/^Numpad(?=\d|Enter)(Enter)?/, (m, enter) => enter || 'Digit'))) this.onPress(a);
       if (!e.repeat && this.settings.binds.jump.includes(e.code)) this.taps = Math.min(2, this.taps + 1);

@@ -52,7 +52,7 @@ export function createRadio({ onPlaying = () => {}, toast = () => {} } = {}) {
   const root = document.createElement('div'); root.id = 'radio';
   root.innerHTML = `
     <button class="rb" data-a="toggle" title="Radio (Alt+R)">🎵<span class="rt"></span></button>
-    <div class="rp" hidden>
+    <div class="rp closed">
       <div class="rv"><div id="rplayer"></div></div>
       <div class="rnow"><b class="rtitle">Nothing playing</b><small class="rsub">Search a song, or paste a YouTube / YouTube Music link</small></div>
       <div class="rseek"><span class="rcur">0:00</span><input type="range" class="rpos" min="0" max="1" step="1" value="0"><span class="rdur">0:00</span></div>
@@ -168,7 +168,7 @@ export function createRadio({ onPlaying = () => {}, toast = () => {} } = {}) {
     $('[data-a=shuffle]').classList.toggle('on', st.shuffle); $('[data-a=repeat]').classList.toggle('on', st.repeat);
   }
   setInterval(() => {
-    if (!R.ready || (R.state !== 1 && panel.hidden)) return;
+    if (!R.ready || (R.state !== 1 && panel.classList.contains('closed'))) return;
     try {
       const d = R.player.getDuration() || 0, c = R.player.getCurrentTime() || 0, pos = $('.rpos');
       if (!R.seeking) { pos.max = Math.max(1, Math.floor(d)); pos.value = Math.floor(c); }
@@ -178,6 +178,7 @@ export function createRadio({ onPlaying = () => {}, toast = () => {} } = {}) {
   }, 500);
 
   root.addEventListener('click', e => {
+    setTimeout(() => { const t = document.activeElement; if (t && root.contains(t) && t.tagName !== 'INPUT') t.blur(); window.focus(); }, 0);
     const tab = e.target.closest('[data-t]'); if (tab) { R.tab = tab.dataset.t; return renderList(); }
     const a = e.target.closest('[data-a]')?.dataset.a, row = e.target.closest('.rrow');
     if (row && R.rows) {
@@ -188,7 +189,7 @@ export function createRadio({ onPlaying = () => {}, toast = () => {} } = {}) {
       return r.kind === 'playlist' ? playPlaylist(r.id) : playQueue(R.rows.filter(x => x.kind === 'video'), R.rows.filter(x => x.kind === 'video').indexOf(r));
     }
     ({
-      toggle: () => { panel.hidden = !panel.hidden; if (!panel.hidden) { ensurePlayer().catch(() => {}); renderList(); } },
+      toggle: () => { const open = panel.classList.toggle('closed') === false; if (open) { ensurePlayer().catch(() => {}); renderList(); } },
       play: toggle, next: () => step(1), prev: () => step(-1), back: () => seekBy(-10), fwd: () => seekBy(10), mute,
       shuffle: () => { st.shuffle = !st.shuffle; save(st); try { R.mode === 'playlist' && R.player.setShuffle(st.shuffle); } catch {} ui(); },
       repeat: () => { st.repeat = !st.repeat; save(st); try { R.mode === 'playlist' && R.player.setLoop(st.repeat); } catch {} ui(); },

@@ -31,7 +31,7 @@ await p.route('https://www.googleapis.com/youtube/v3/search**', r => {
 });
 await p.goto(`http://localhost:${s.port}`); await p.waitForTimeout(1500);
 await p.screenshot({ path: '/tmp/radio-menu.png' });
-await p.click('#radio .rb'); await p.waitForSelector('#radio .rp:not([hidden])');
+await p.click('#radio .rb'); await p.waitForSelector('#radio .rp:not(.closed)');
 await p.click('[data-a=cog]'); await p.fill('.rkey', 'FAKEKEY'); await p.press('.rkey', 'Tab');
 await p.fill('.rq', 'daft punk'); await p.press('.rq', 'Enter');
 await p.waitForSelector('.rrow'); assert.equal(await p.locator('.rrow').count(), 3);
@@ -61,10 +61,14 @@ await p.fill('.rq', 'https://music.youtube.com/playlist?list=PLpasted'); await p
 await p.waitForFunction(() => __yt.calls.some(c => c[0] === 'list' && c[1] === 'PLpasted'));
 // typing in the radio must not drive the car; the radio survives a match
 await p.click('#radio .rb');
+assert.equal(await p.evaluate(() => document.activeElement.closest('#radio') === null), true, 'focus stuck on radio button');
 await p.click('button:has-text("Play")'); await p.click('button:has-text("easy")');
 await p.waitForFunction(() => turbo.game.match.phase === 'play', null, { timeout: 90000 });
 await p.screenshot({ path: '/tmp/radio-game.png' });
-await p.click('#radio .rb'); await p.focus('.rq'); await p.keyboard.type('wasd');
+await p.click('#radio .rb'); assert.equal(await p.evaluate(() => document.activeElement.closest('#radio')), null);
+await p.keyboard.press('Space'); await p.keyboard.press('Enter');
+assert.equal(await p.evaluate(() => document.querySelector('#radio .rp').classList.contains('closed')), false, 'game key toggled the radio');
+await p.focus('.rq'); await p.keyboard.type('wasd');
 assert.equal(await p.evaluate(() => turbo.input.down('forward')), false, 'typing in the radio steered the car');
 if (errs.length) throw new Error(errs.join(';'));
 console.log('✔ radio: links, search, queue, playlists, controls, volume, shortcuts (YouTube stubbed)');
