@@ -44,7 +44,9 @@ const zero = { goals: 1, assists: 0, saves: 0, shots: 1, score: 100 };
 const play = (playlist, seconds) => stats.record({ playlist, size: 1, stadium: 'neon', seconds,
   players: [{ userId: 1, team: 0 }, { userId: 2, team: 1 }], result: { winner: 0, mvp: '1', score: [1, 0], stats: { 1: zero, 2: zero } } }).coins;
 assert.deepStrictEqual(play('casual', 10), {});
-assert.strictEqual(play('casual', 120)[1], 275);
+for (let i = 0; i < 40; i++) play('casual', 120); // finish today's daily challenges first: their reward coins are paid on top and depend on the date
+const base = play('casual', 120)[1];
+assert.strictEqual(base, 275);
 let total = 0;
 for (let i = 0; i < 20; i++) total += play('private', 120)[1] || 0;
 assert.strictEqual(total, 400);

@@ -10,6 +10,7 @@ import { Audio_ } from './audio.js';
 import { Net } from './net.js';
 import { Game } from './game.js';
 import { setLanguage, watchText } from './i18n.js';
+import { createRadio } from './radio.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -62,6 +63,8 @@ function toast(html, actions = [], ms = 4500) {
   for (const [label, fn] of actions) { const b = document.createElement('button'); b.className = 'btn small'; b.textContent = label; b.onclick = () => { fn(); d.remove(); }; d.append(' ', b); }
   $('#toasts').append(d); setTimeout(() => d.remove(), actions.length ? 45000 : ms);
 }
+
+const radio = createRadio({ onPlaying: on => audio.duck(on), toast: html => toast(html) });
 
 /* ---------------- Android over-the-air updates ---------------- */
 // The APK is a shell: newer game files are downloaded into the phone's cache and served by sw.js, no reinstall needed.
@@ -604,4 +607,4 @@ $('#fps').hidden = !settings.showFps;
 render();
 setLanguage(settings.lang);
 requestAnimationFrame(loop);
-window.turbo = { get game() { return game; }, get room() { return room; }, get me() { return me; }, get friends() { return friends; }, net, get view() { return view; }, get actions() { return actions; }, input }; // used by automated tests
+window.turbo = { get game() { return game; }, get room() { return room; }, get me() { return me; }, get friends() { return friends; }, net, get view() { return view; }, get actions() { return actions; }, input, radio }; // used by automated tests

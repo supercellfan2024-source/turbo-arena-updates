@@ -100,3 +100,23 @@ tr.me{background:rgba(34,232,255,.12)}
 .locked{display:inline-flex;flex-direction:column;padding:6px 12px;border-radius:10px;border:1px dashed rgba(255,255,255,.25);color:#8a93b5;font-size:13px}.locked small{font-size:10px;opacity:.8}
 #touch{opacity:var(--to,1)}#touch.lefty{transform:scaleX(-1)}#touch.lefty .tb{transform:scaleX(-1)}
 .chal{display:grid;grid-template-columns:1fr 110px 90px;gap:10px;align-items:center;padding:6px 0;font-size:14px}.chal.done{opacity:.6}.chal .bar{height:8px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden}.chal .bar i{display:block;height:100%;background:linear-gradient(90deg,#22e8ff,#7cff9a)}.chal small{text-align:right;color:#aab}
+
+#radio{position:fixed;left:10px;top:92px;z-index:60;font-size:13px;color:#e8ecff;font-family:inherit}
+#radio .rb{display:flex;align-items:center;gap:4px;max-width:280px;padding:6px 10px;border-radius:18px;border:1px solid rgba(255,255,255,.25);background:rgba(10,14,30,.7);color:inherit;cursor:pointer;backdrop-filter:blur(6px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.75}
+#radio .rb:hover,#radio .rb.on{opacity:1}#radio .rb.on{border-color:#22e8ff;box-shadow:0 0 12px rgba(34,232,255,.4)}#radio .rt{overflow:hidden;text-overflow:ellipsis}
+#radio .rp{margin-top:6px;width:292px;max-height:calc(100vh - 150px);overflow:auto;padding:10px;border-radius:14px;background:rgba(10,14,30,.92);border:1px solid rgba(255,255,255,.2);box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#radio .rv{width:256px;height:144px;margin:0 auto 8px;border-radius:8px;overflow:hidden;background:#000}#radio iframe{width:256px;height:144px;border:0;display:block}
+#radio .rnow b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#radio .rnow small,#radio small{color:#9aa3c7}
+#radio .rseek,#radio .rvol,#radio .rctl,#radio .rsearch{display:flex;align-items:center;gap:6px;margin-top:6px}#radio .rctl{justify-content:space-between}
+#radio input[type=range]{flex:1;min-width:0;accent-color:#22e8ff}
+#radio button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);color:inherit;border-radius:8px;padding:4px 7px;cursor:pointer;font:inherit}
+#radio button.on{background:#22e8ff;color:#06101f}#radio .big{font-size:16px;padding:4px 12px}
+#radio .rsearch input,#radio .rset input[type=password]{flex:1;min-width:0;padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.35);color:inherit;font:inherit;width:100%}
+#radio .rset{margin-top:6px;display:grid;gap:6px}#radio .rset label{display:grid;gap:3px}#radio .rset .chk{display:flex;gap:6px;align-items:center}
+#radio .rtabs{display:flex;gap:4px;margin-top:8px}#radio .rtabs button{flex:1}
+#radio .rlist{margin-top:6px;max-height:230px;overflow:auto}#radio .rmsg{color:#9aa3c7;margin:8px 2px}
+#radio .rrow{display:flex;align-items:center;gap:8px;padding:4px;border-radius:8px;cursor:pointer}#radio .rrow:hover{background:rgba(255,255,255,.08)}#radio .rrow.now{background:rgba(34,232,255,.18)}
+#radio .rrow img,#radio .rrow i{width:44px;height:33px;border-radius:5px;object-fit:cover;background:#222;flex:none}
+#radio .rrow span{flex:1;min-width:0}#radio .rrow b,#radio .rrow small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#radio .rkeys{display:block;margin-top:8px;font-size:10px}
+@media (pointer:coarse){#radio{top:auto;bottom:auto;left:auto;right:10px;top:60px}#radio .rp{width:260px}}
