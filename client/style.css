@@ -120,3 +120,4 @@ tr.me{background:rgba(34,232,255,.12)}
 #radio .rrow span{flex:1;min-width:0}#radio .rrow b,#radio .rrow small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #radio .rkeys{display:block;margin-top:8px;font-size:10px}
 @media (pointer:coarse){#radio{top:auto;bottom:auto;left:auto;right:10px;top:60px}#radio .rp{width:260px}}
+#radio .rp.closed{position:fixed;left:-2000px;top:0;visibility:hidden}#radio iframe{pointer-events:none}
